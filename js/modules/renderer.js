@@ -82,6 +82,12 @@ function createEntryCard(entry, index) {
             STATUS : ${entry.status}
         </div>
 
+        ${window.FEATURES.probability ? `
+        <div class="movieProbability">
+            <span>PROBABILITY</span>
+            <strong>${escapeHTML(Probability.format(Probability.uniform(App.entries.length)))}</strong>
+        </div>` : ""}
+
         <div class="movieBar"></div>
     `;
 
