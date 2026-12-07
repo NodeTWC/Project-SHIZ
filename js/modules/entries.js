@@ -17,6 +17,7 @@
 ==================================================*/
 
 function addEntry() {
+    if (App.isRunning || Ingest.isActive) return;
     const title = DOM.entryInput.value.trim();
 
     if (!title) {
