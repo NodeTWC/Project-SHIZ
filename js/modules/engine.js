@@ -17,7 +17,7 @@
 
 var Engine = {
     async start() {
-        if (App.isRunning) return;
+        if (App.isRunning || Ingest.isActive) return;
 
         if (App.entries.length === 0) {
             Terminal.warn("No entry data found. Please add at least one entry.");
