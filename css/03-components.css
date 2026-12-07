@@ -2526,3 +2526,20 @@ body.is-dragging-file::after{
     letter-spacing:0;
     line-height:1.2;
 }
+
+/* A.R.C.S. v3.8.0 - PROBABILITY SYSTEM */
+.movieProbability {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 8px;
+    color: #7be8ff;
+    font-size: 11px;
+    letter-spacing: .6px;
+}
+.movieProbability strong {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
