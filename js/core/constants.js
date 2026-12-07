@@ -20,7 +20,7 @@ const SYSTEM = {
     project: "PROJECT SHIZ",
     name: "A.R.C.S.",
     fullName: "Advanced Random Control System",
-    version: "3.4.1 Modular Edition"
+    version: "3.8.0 PROBABILITY SYSTEM"
 };
 
 
@@ -54,5 +54,6 @@ const AUDIO = {
 
 window.FEATURES = {
 //    idle: true
-    idle: false
+    idle: false,
+    probability: true
 };
