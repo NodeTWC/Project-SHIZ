@@ -38,8 +38,6 @@ function init() {
 
         render();
 
-        bindEvents();
-
         Terminal.system("System ready.");
 
         closeBootScreen();
