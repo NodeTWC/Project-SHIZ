@@ -135,7 +135,7 @@ header{
     padding:0 32px;
 
     border-bottom:
-        1px solid rgba(123,232,255,.18);
+        1px solid rgba(var(--accent-rgb,123,232,255),.18);
 
     backdrop-filter:blur(14px);
 }
@@ -151,7 +151,7 @@ header{
     color:var(--primary);
 
     text-shadow:
-        0 0 12px rgba(123,232,255,.65);
+        0 0 12px rgba(var(--accent-rgb,123,232,255),.65);
 }
 
 .operator-panel{
@@ -164,10 +164,10 @@ header{
     text-align:center;
 
     border-left:
-        1px solid rgba(123,232,255,.18);
+        1px solid rgba(var(--accent-rgb,123,232,255),.18);
 
     border-right:
-        1px solid rgba(123,232,255,.18);
+        1px solid rgba(var(--accent-rgb,123,232,255),.18);
 
     background:
         linear-gradient(
@@ -196,7 +196,7 @@ header{
     letter-spacing:2px;
 
     text-shadow:
-        0 0 10px rgba(123,232,255,.48);
+        0 0 10px rgba(var(--accent-rgb,123,232,255),.48);
 }
 
 .system-controls{
@@ -390,7 +390,7 @@ footer{
     color:var(--sub);
 
     border-top:
-        1px solid rgba(123,232,255,.18);
+        1px solid rgba(var(--accent-rgb,123,232,255),.18);
 }
 
 

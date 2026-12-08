@@ -88,6 +88,7 @@ function bindEvents() {
 function bindIngestEvents() {
     document.addEventListener("dragover", event => {
         event.preventDefault();
+        if (document.getElementById("modeSelect").open) return;
 
         if (App.isRunning || Ingest.isActive) return;
 
@@ -114,6 +115,7 @@ function bindIngestEvents() {
 
     document.addEventListener("drop", event => {
         event.preventDefault();
+        if (document.getElementById("modeSelect").open) return;
 
         document.body.classList.remove("is-dragging-file");
 

@@ -16,6 +16,9 @@
     <link rel="stylesheet" href="css/04-animation.css">
     <link rel="stylesheet" href="css/05-state.css">
 
+<link rel="stylesheet" href="css/06-queen.css">
+<link rel="stylesheet" href="css/07-dominion.css">
+<link rel="stylesheet" href="css/08-emblems.css">
 </head>
 
 <body>
@@ -58,7 +61,13 @@
 </div>
 
 
+<dialog id="modeSelect" aria-labelledby="modeSelectTitle">
+<div class="mode-select-inner"><div class="mode-project">PROJECT SHIZ</div><div class="mode-brand">A.R.C.S.</div><div class="mode-project">ADVANCED RANDOM CONTROL SYSTEM</div>
+<h1 id="modeSelectTitle" tabindex="-1" autofocus>SELECT OPERATION MODE</h1><p>オペレーションモードを選択してください</p>
+<div id="modeSelectCards"></div><footer>● SYSTEM READY <span>AWAITING OPERATOR</span></footer></div>
+</dialog>
 <div class="hud"></div>
+<div id="modeAnnouncement" role="status"></div>
 
 
 <header>
@@ -80,6 +89,7 @@
     </div>
 
     <div class="system-controls">
+        
 
         <button id="settingsButton" class="settings-button">
             ⚙
@@ -113,6 +123,12 @@
 
         </div>
 
+        <div id="modeControls" class="mode-controls" hidden>
+            <div class="mode-buttons"><button id="justiceToggle" type="button">JUSTICE MODE</button><button id="queenToggle" type="button">QUEEN MODE</button><button id="dominionToggle" type="button">DOMINION MODE</button></div>
+            <div id="modeCaption"></div>
+            <div id="domProgressLabel" hidden><span>PROGRESSION</span><div id="domProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button></div></div>
+            <button id="resetWeights" type="button" hidden>RESET WEIGHTS</button>
+        </div>
         <div class="register">
 
             <input
@@ -141,6 +157,8 @@
 
     <section id="corePanel">
 
+        <button id="domAbort" class="dom-abort" type="button" hidden><span aria-hidden="true">Ⅱ</span> PAUSE</button>
+
        <div id="ring">
 
     　　　　<div class="ring2"></div>
@@ -154,6 +172,9 @@
             <span>SYSTEM READY</span>
         </div>
 
+        <div id="domMatchDisplay" hidden aria-live="polite"></div>
+        <button id="bracketToggle" class="dom-hud-button" type="button" hidden>TOURNAMENT CHART</button>
+        <section id="dominionPanel" hidden aria-label="Tournament"><div id="dominionStatus" aria-live="polite"></div><div id="dominionChoice" hidden></div></section>
         <div id="resultPanel" class="result-panel">
 
             <div class="result-label">
@@ -195,6 +216,8 @@
 
         <div class="control-row">
 
+            <button id="domAutoToggle" class="dom-auto-toggle" type="button" hidden>STOP</button>
+            <button id="domExecute" type="button" hidden>EXECUTE MATCH</button>
             <button id="startButton">
                 START
             </button>
@@ -238,6 +261,7 @@
 
         <div class="creator-card-body">
 
+            <div id="creatorMode" class="creator-mode">JUSTICE MODE</div>
             <div class="creator-card-label">
                 TARGET LOCK
             </div>
@@ -336,6 +360,14 @@
 
     
 <!-- JS : Core -->
+<dialog id="domAbortDialog" aria-labelledby="domAbortTitle">
+<h2 id="domAbortTitle">PAUSE PROTOCOL</h2><h3>この勝負、預かりますか？</h3><p>トーナメントの進行状況は破棄されます。登録作品は保持されます。</p><div class="dom-abort-actions"><button id="domAbortYes" type="button">YES — 勝負を預ける</button><button id="domAbortNo" type="button">NO — 勝負を続ける</button></div></dialog>
+<dialog id="domBracket" aria-labelledby="domBracketTitle">
+<div class="dom-bracket-head"><h2 id="domBracketTitle">TOURNAMENT CHART</h2><div class="dom-chart-progress"><span>PROGRESSION</span><div id="domChartProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button></div></div><button id="domChartAutoToggle" class="dom-auto-toggle" type="button" hidden>STOP</button><button id="domChartAbort" class="dom-abort" type="button" hidden>PAUSE</button><button id="domClose" type="button">CLOSE</button></div>
+<div id="domBracketStatus" aria-live="polite"></div>
+<div id="domBracketScroll"><div id="dominionRounds"><svg id="domLinks" aria-hidden="true"></svg></div></div>
+<button id="domNext" type="button" hidden>NEXT MATCH</button>
+</dialog>
 <script src="js/core/constants.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/core/dom.js"></script>
@@ -350,6 +382,9 @@
 <script src="js/modules/ui.js"></script>
 <script src="js/modules/settings.js"></script>
 <script src="js/modules/probability.js"></script>
+<script src="js/modules/emblems.js"></script>
+<script src="js/modules/queen.js"></script>
+<script src="js/modules/dominion.js"></script>
 <script src="js/modules/renderer.js"></script>
 <script src="js/modules/entries.js"></script>
 <script src="js/modules/ingest.js"></script>
@@ -361,6 +396,7 @@
 
 <!-- JS : App Entry -->
 <script src="js/main.js"></script>
+
 
 </body>
 

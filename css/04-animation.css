@@ -275,17 +275,8 @@
 }
 
 @keyframes resultTitleGlow{
-    0%,100%{
-        transform:scale(1);
-        letter-spacing:1px;
-        filter:brightness(1.05);
-    }
-
-    50%{
-        transform:scale(1.018);
-        letter-spacing:2px;
-        filter:brightness(1.42);
-    }
+    0%,100%{filter:brightness(1.05);}
+    50%{filter:brightness(1.42);}
 }
 
 @keyframes resultNoise{

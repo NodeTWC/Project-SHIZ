@@ -46,7 +46,7 @@ function addEntry() {
 }
 
 function removeEntry(id) {
-    if (App.isRunning) {
+    if (App.isRunning || Ingest.isActive) {
         Terminal.warn("Cannot remove entry during operation.");
         return;
     }
@@ -80,7 +80,7 @@ function removeEntry(id) {
 }
 
 function clearAllEntries() {
-    if (App.isRunning) return;
+    if (App.isRunning || Ingest.isActive) return;
 
     if (App.entries.length === 0) {
         Terminal.warn("Archive already empty.");

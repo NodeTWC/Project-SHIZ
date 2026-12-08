@@ -5,7 +5,7 @@
     PROJECT SHIZ
     A.R.C.S.
 
-    Version 3.4.1 Modular Edition
+    Version 4.0.5
 
     constants.js
 
@@ -20,13 +20,16 @@ const SYSTEM = {
     project: "PROJECT SHIZ",
     name: "A.R.C.S.",
     fullName: "Advanced Random Control System",
-    version: "3.8.0 PROBABILITY SYSTEM"
+    version: "4.0.5"
 };
 
 
 /*==================================================
     STORAGE
 ==================================================*/
+
+const WILD_CARD_MAX_STACK = 3;
+const WILD_CARD_MAX_SELECTION = 2;
 
 const STORAGE_KEY = "arcs_entries_v1";
 const SETTINGS_KEY = "arcs_settings_v1";
@@ -55,5 +58,7 @@ const AUDIO = {
 window.FEATURES = {
 //    idle: true
     idle: false,
-    probability: true
+    probability: true,
+    queen: true,
+    dominion: true
 };

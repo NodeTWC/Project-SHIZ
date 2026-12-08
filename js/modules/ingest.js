@@ -31,6 +31,7 @@ const Ingest = {
         }
 
         this.isActive = true;
+        Queen.sync();
 
         try {
             setAppState("INGEST");
@@ -72,6 +73,7 @@ const Ingest = {
             await sleep(900);
         } finally {
             this.isActive = false;
+            Queen.sync();
 
             await sleep(600);
 

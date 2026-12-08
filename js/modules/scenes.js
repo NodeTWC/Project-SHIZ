@@ -162,7 +162,7 @@ var Scene = {
             await sleep(26 + i * 2);
         }
 
-        App.selectedIndex = randomIndex();
+        App.selectedIndex = Queen.pick();
         App.selectedEntry = App.entries[App.selectedIndex];
 
         Terminal.ai("Candidate selected.");
@@ -178,7 +178,7 @@ var Scene = {
         Sound.play("lock");
 
         setAllEntryStatus("READY");
-        setEntryStatus(App.selectedEntry.id, "TARGET LOCK");
+        for(const e of (Dominion.selectedTargets?.length ? Dominion.selectedTargets : [App.selectedEntry])) setEntryStatus(e.id, "TARGET LOCK");
 
         Terminal.lock("Target signature detected.");
 
@@ -209,7 +209,9 @@ var Scene = {
 
         Sound.play("result");
 
-        const idText = formatId(App.selectedIndex);
+        const targets=Dominion.selectedTargets?.length ? Dominion.selectedTargets : [App.selectedEntry];
+        const title=targets.map(e=>e.title).join(" / ");
+        const idText = targets.map(e=>formatId(App.entries.indexOf(e))).join(" / ");
         const confidence = createConfidence();
 
         DOM.resultId.textContent = idText;
@@ -217,7 +219,7 @@ var Scene = {
         DOM.resultStatus.textContent = "LOCKED";
 
         updateCreatorCard(
-            App.selectedEntry,
+            {...App.selectedEntry,title},
             idText,
             confidence
         );
@@ -227,7 +229,7 @@ var Scene = {
         Terminal.result(`Database ID : ${idText}`);
         Terminal.result(`AI Confidence : ${confidence}%`);
 
-        await revealResultTitle(App.selectedEntry.title);
+        await revealResultTitle(title);
 
         Terminal.result("Creator result card ready.");
         Terminal.result("Selection complete.");
@@ -302,16 +304,10 @@ async function revealResultTitle(title) {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789■□◇◆▓▒░";
     const finalText = title;
 
-DOM.resultTitle.textContent = finalText;
+    DOM.resultTitle.textContent = finalText;
+    fitStableResultTitle(DOM.resultTitle);
+    DOM.resultTitle.dataset.revealing = "true";
 
-fitResultTitle(DOM.resultTitle, {
-    maxSize: 60,
-    minSize: 22,
-    maxLines: 4
-});
-
-applyAdaptiveTitleClass(DOM.resultTitle, finalText);
-    
     for (let i = 0; i < finalText.length; i++) {
         for (let j = 0; j < 3; j++) {
             const display =
@@ -333,77 +329,41 @@ applyAdaptiveTitleClass(DOM.resultTitle, finalText);
 
     DOM.resultTitle.textContent = finalText;
 
-    applyAdaptiveTitleClass(DOM.resultTitle, finalText);
+    delete DOM.resultTitle.dataset.revealing;
+    fitStableResultTitle(DOM.resultTitle);
 }
 
-function applyAdaptiveTitleClass(element, title) {
-    element.classList.remove(
-        "title-md",
-        "title-sm",
-        "title-xs"
-    );
-
-    element.style.fontSize = "";
-    element.style.letterSpacing = "";
-    element.style.lineHeight = "";
-    element.style.whiteSpace = "";
-    element.style.wordBreak = "";
-    element.style.overflowWrap = "";
-
-    const length = title.length;
-
-    let size = 60;
-
-    if (length >= 50) {
-        size = 34;
-    } else if (length >= 36) {
-        size = 40;
-    } else if (length >= 22) {
-        size = 48;
-    }
-
-    element.style.setProperty("font-size", size + "px", "important");
-    element.style.lineHeight = "1.12";
-
-    if (length >= 36) {
-        element.style.letterSpacing = "0";
-    } else if (length >= 22) {
-        element.style.letterSpacing = "1px";
-    }
-
-    requestAnimationFrame(() => {
-        fitTitleToSingleLine(element);
-    });
-}
-
-function fitTitleToSingleLine(element) {
-    const minSize = 28;
-
+function fitStableResultTitle(element) {
+    element.classList.remove("title-md", "title-sm", "title-xs");
+    element.style.removeProperty("max-height");
+    element.style.removeProperty("overflow");
+    element.style.letterSpacing = "0px";
+    element.style.lineHeight = "1.14";
     element.style.whiteSpace = "nowrap";
-    element.style.wordBreak = "normal";
-    element.style.overflowWrap = "normal";
-
-    let currentSize =
-        parseFloat(window.getComputedStyle(element).fontSize);
-
-    while (
-        element.scrollWidth > element.clientWidth &&
-        currentSize > minSize
-    ) {
-        currentSize -= 1;
-
-        element.style.setProperty(
-            "font-size",
-            currentSize + "px",
-            "important"
-        );
+    const style = getComputedStyle(element);
+    const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (width <= 0) return;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const text = element.textContent;
+    const max = matchMedia("(max-width:768px)").matches ? 38 : 60;
+    const min = 22;
+    let size = max;
+    for (; size > min; size--) {
+        ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+        if (ctx.measureText(text).width <= width - 4) break;
     }
-
-    if (element.scrollWidth > element.clientWidth) {
-        element.style.whiteSpace = "";
-        element.style.wordBreak = "";
-        element.style.overflowWrap = "";
-    }
+    ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+    element.style.setProperty("font-size", `${size}px`, "important");
+    if (ctx.measureText(text).width > width - 4) element.style.whiteSpace = "normal";
 }
+
+const resultTitleObserver = new ResizeObserver(() => {
+    const element = DOM.resultTitle;
+    if (document.body.dataset.state === "RESULT" && !element.dataset.revealing) {
+        fitStableResultTitle(element);
+    }
+});
+resultTitleObserver.observe(DOM.resultTitle);
 
 window.Scene = Scene;

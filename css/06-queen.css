@@ -1,0 +1,17 @@
+/* A.R.C.S. v3.8.1 */
+[hidden] { display:none !important; }
+body.queen-mode { --accent-rgb:233,198,117; --primary:#e9c675; --secondary:#d9b96c; --sub:#f0dfb6; --muted:#c5b28a; --bg:#15120d; --bg-soft:#1c170f; --bg-highlight:#49391d; }
+.mode-controls { display:grid; gap:6px; margin:8px 0; }
+#modeCaption { font-size:12px; color:var(--primary); text-align:center; }
+#queenToggle { color:var(--primary); border-color:var(--primary); }
+.queen-mode .movieProbability { color:var(--primary); }
+.weightControl { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:11px; color:var(--primary); }
+.queenWeight { flex:1; min-width:0; width:100%; accent-color:#e9c675; padding:0; }
+.weightValue { min-width:2ch; text-align:right; }
+#modeAnnouncement { position:fixed; z-index:1000; top:25%; left:50%; transform:translateX(-50%); width:min(90vw,600px); padding:22px; text-align:center; color:var(--primary); background:#090e15f5; border:1px solid var(--primary); opacity:0; pointer-events:none; font-weight:bold; }
+#modeAnnouncement.announce { animation:modeAnnounce 2.2s ease both; }
+@keyframes modeAnnounce { 0%,100% {opacity:0;} 15%,80% {opacity:1;} }
+@media(prefers-reduced-motion:reduce) { #modeAnnouncement.announce { animation:modeAnnounce 2.2s steps(1,end) both; } }
+.creator-mode { color:var(--primary); font-size:12px; letter-spacing:2px; }
+.creator-card.queen-result { --accent-rgb:233,198,117; --primary:#e9c675; }
+.creator-card:not(.queen-result) { --accent-rgb:123,232,255; --primary:#79e8ff; }

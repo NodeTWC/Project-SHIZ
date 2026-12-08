@@ -1,0 +1,27 @@
+.mode-emblem {width:1.4em;height:1.4em;flex:none;vertical-align:middle;filter:drop-shadow(0 0 4px currentColor)}
+.mode-buttons button {display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+#modeAnnouncement .mode-emblem {display:block;width:72px;height:72px;margin:0 auto 12px}
+#modeAnnouncement small {display:block;margin-top:12px;font-size:13px}
+#creatorMode,#domBracketTitle {display:flex;align-items:center;justify-content:center;gap:8px}
+#modeSelect {position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;padding:24px;color:#c8efff;background:radial-gradient(ellipse at center,#132532,#050a10 75%);overflow:auto}
+#modeSelect::backdrop {background:#050a10}
+.mode-select-inner {min-height:100%;max-width:1200px;margin:auto;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:12px}
+.mode-project {font-size:12px;letter-spacing:3px;color:#80a7b9}
+.mode-brand {font-size:clamp(36px,6vw,76px);letter-spacing:.15em;text-shadow:0 0 24px #63dfff66;font-weight:bold}
+#modeSelectTitle {font-size:clamp(18px,3vw,28px);letter-spacing:2px;margin:12px 0 0}
+#modeSelect p {margin:0 0 12px;color:#9bb4c1;font-size:13px}
+#modeSelectCards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px}
+#modeSelect .mode-select-card {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:310px;padding:24px 14px;border:1px solid var(--emblem-color);border-radius:4px;color:var(--emblem-color);background:linear-gradient(145deg,#ffffff08,#050a10);white-space:normal;cursor:pointer;transition:box-shadow .2s,background .2s}
+#modeSelect .mode-select-card:focus-visible {box-shadow:0 0 24px var(--emblem-color),inset 0 0 24px #ffffff15;outline:2px solid var(--emblem-color);outline-offset:3px}
+.mode-select-card .mode-emblem {width:88px;height:88px}
+.mode-select-card strong {font-size:clamp(18px,2.2vw,28px);letter-spacing:1px}
+.mode-select-card small {letter-spacing:3px;font-size:11px}
+.mode-select-copy {font-size:14px;min-height:42px;display:grid;place-items:center;line-height:1.6}
+.mode-select-action {border:1px solid currentColor;padding:10px 20px;width:80%;letter-spacing:2px;font-size:12px}
+#modeSelect footer {display:flex;justify-content:space-between;gap:10px;color:#80a7b9;border-top:1px solid #284652;padding-top:14px;font-size:11px;letter-spacing:1px;margin-top:12px}
+@media(max-width:768px){#modeSelect{padding:16px}#modeSelectCards{grid-template-columns:1fr;gap:12px}#modeSelect .mode-select-card{min-height:0;padding:16px;gap:10px}.mode-select-card .mode-emblem{width:52px;height:52px}.mode-select-copy{min-height:0}.mode-brand{font-size:36px}}
+@media(prefers-reduced-motion:reduce){#modeSelect .mode-select-card{transition:none}}
+
+/* Initial dialog focus belongs to the heading, not a mode card. */
+#modeSelectTitle:focus {outline:none}
+@media (hover:hover) and (pointer:fine) {#modeSelect .mode-select-card:hover {box-shadow:0 0 24px var(--emblem-color),inset 0 0 24px #ffffff15;outline:2px solid var(--emblem-color);outline-offset:3px}}

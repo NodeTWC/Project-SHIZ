@@ -55,8 +55,8 @@ body[data-state="RESULT"] #startButton{
     animation:ringRotate 18s linear infinite;
 
     box-shadow:
-        0 0 22px rgba(123,232,255,.34),
-        inset 0 0 22px rgba(123,232,255,.08);
+        0 0 22px rgba(var(--accent-rgb,123,232,255),.34),
+        inset 0 0 22px rgba(var(--accent-rgb,123,232,255),.08);
 }
 
 #ring.ring-boot::after{
@@ -74,17 +74,17 @@ body[data-state="RESULT"] #startButton{
 
     box-shadow:
         0 0 34px rgba(255,255,255,.26),
-        0 0 76px rgba(123,232,255,.30),
-        inset 0 0 26px rgba(123,232,255,.12);
+        0 0 76px rgba(var(--accent-rgb,123,232,255),.30),
+        inset 0 0 26px rgba(var(--accent-rgb,123,232,255),.12);
 }
 
 #ring.ring-scan::after{
     animation:ringReverse 2.5s linear infinite;
 
-    border-color:rgba(123,232,255,.72);
+    border-color:rgba(var(--accent-rgb,123,232,255),.72);
 
     box-shadow:
-        0 0 22px rgba(123,232,255,.20);
+        0 0 22px rgba(var(--accent-rgb,123,232,255),.20);
 }
 
 #ring.ring-lock{
@@ -100,7 +100,7 @@ body[data-state="RESULT"] #startButton{
 
     box-shadow:
         0 0 54px rgba(255,255,255,.72),
-        0 0 118px rgba(123,232,255,.62),
+        0 0 118px rgba(var(--accent-rgb,123,232,255),.62),
         inset 0 0 40px rgba(255,255,255,.12);
 }
 
@@ -140,21 +140,21 @@ body[data-state="RESULT"] main{
 
 body[data-state="DATABASE"] #databasePanel{
     box-shadow:
-        0 0 16px rgba(123,232,255,.20),
-        inset 0 0 18px rgba(123,232,255,.055);
+        0 0 16px rgba(var(--accent-rgb,123,232,255),.20),
+        inset 0 0 18px rgba(var(--accent-rgb,123,232,255),.055);
 }
 
 body[data-state="SCAN"] #corePanel{
     box-shadow:
-        0 0 26px rgba(123,232,255,.22),
-        0 0 70px rgba(123,232,255,.08),
-        inset 0 0 26px rgba(123,232,255,.08);
+        0 0 26px rgba(var(--accent-rgb,123,232,255),.22),
+        0 0 70px rgba(var(--accent-rgb,123,232,255),.08),
+        inset 0 0 26px rgba(var(--accent-rgb,123,232,255),.08);
 }
 
 body[data-state="LOCK"] #corePanel{
     box-shadow:
         0 0 54px rgba(255,255,255,.34),
-        0 0 118px rgba(123,232,255,.26),
+        0 0 118px rgba(var(--accent-rgb,123,232,255),.26),
         inset 0 0 40px rgba(255,255,255,.08);
 }
 
@@ -193,7 +193,7 @@ body[data-state="LOCK"] #systemMessage span:first-child{
 
     text-shadow:
         0 0 14px rgba(255,255,255,.7),
-        0 0 34px rgba(123,232,255,.55);
+        0 0 34px rgba(var(--accent-rgb,123,232,255),.55);
 
 }
 
@@ -203,7 +203,7 @@ body[data-state="SCAN"] #systemMessage span:last-child{
 
     text-shadow:
         0 0 12px rgba(255,255,255,.50),
-        0 0 32px rgba(123,232,255,.46);
+        0 0 32px rgba(var(--accent-rgb,123,232,255),.46);
 
 }
 
@@ -214,7 +214,7 @@ body[data-state="LOCK"] #systemMessage span:last-child{
     text-shadow:
         0 0 18px #FFFFFF,
         0 0 46px var(--primary),
-        0 0 86px rgba(123,232,255,.72);
+        0 0 86px rgba(var(--accent-rgb,123,232,255),.72);
 
     animation:lockTextPulse .34s infinite;
 
@@ -307,13 +307,13 @@ body[data-state="RESULT"] #ring{
     background:
         linear-gradient(
             135deg,
-            rgba(123,232,255,.075),
+            rgba(var(--accent-rgb,123,232,255),.075),
             rgba(0,22,38,.24)
         );
 
     box-shadow:
-        0 0 14px rgba(123,232,255,.22),
-        inset 0 0 14px rgba(123,232,255,.055);
+        0 0 14px rgba(var(--accent-rgb,123,232,255),.22),
+        inset 0 0 14px rgba(var(--accent-rgb,123,232,255),.055);
 }
 
 .movieCard.is-scanning .movieStatus{
@@ -334,7 +334,7 @@ body[data-state="RESULT"] #ring{
     animation:barScan .46s linear infinite;
 
     box-shadow:
-        0 0 9px rgba(123,232,255,.40);
+        0 0 9px rgba(var(--accent-rgb,123,232,255),.40);
 }
 
 
@@ -346,12 +346,12 @@ body[data-state="RESULT"] #ring{
         linear-gradient(
             135deg,
             rgba(255,255,255,.15),
-            rgba(123,232,255,.10)
+            rgba(var(--accent-rgb,123,232,255),.10)
         );
 
     box-shadow:
         0 0 24px rgba(255,255,255,.50),
-        0 0 56px rgba(123,232,255,.38),
+        0 0 56px rgba(var(--accent-rgb,123,232,255),.38),
         inset 0 0 20px rgba(255,255,255,.08);
 
     animation:lockedCardPulse .42s infinite;
@@ -362,7 +362,7 @@ body[data-state="RESULT"] #ring{
 
     text-shadow:
         0 0 12px #FFFFFF,
-        0 0 32px rgba(123,232,255,.76);
+        0 0 32px rgba(var(--accent-rgb,123,232,255),.76);
 }
 
 .movieCard.is-locked .movieStatus{
@@ -409,9 +409,9 @@ body[data-state="SCAN"] #ring .scan-line{
 body[data-state="INGEST"] #corePanel{
 
     box-shadow:
-        0 0 34px rgba(123,232,255,.32),
-        0 0 90px rgba(123,232,255,.14),
-        inset 0 0 34px rgba(123,232,255,.10);
+        0 0 34px rgba(var(--accent-rgb,123,232,255),.32),
+        0 0 90px rgba(var(--accent-rgb,123,232,255),.14),
+        inset 0 0 34px rgba(var(--accent-rgb,123,232,255),.10);
 
 }
 
@@ -448,7 +448,7 @@ body[data-state="INGEST"] #systemMessage span:last-child{
 
     text-shadow:
         0 0 16px rgba(255,255,255,.80),
-        0 0 42px rgba(123,232,255,.78);
+        0 0 42px rgba(var(--accent-rgb,123,232,255),.78);
 
 }
 /*==================================================
@@ -467,7 +467,7 @@ body.ingest-complete-flash #ring{
 
     box-shadow:
         0 0 58px rgba(255,255,255,.55),
-        0 0 130px rgba(123,232,255,.48),
+        0 0 130px rgba(var(--accent-rgb,123,232,255),.48),
         inset 0 0 46px rgba(255,255,255,.16);
 
 }
@@ -479,7 +479,7 @@ body.ingest-complete-flash #ring::after{
 
     box-shadow:
         0 0 32px rgba(255,255,255,.70),
-        0 0 72px rgba(123,232,255,.52);
+        0 0 72px rgba(var(--accent-rgb,123,232,255),.52);
 
 }
 
@@ -490,6 +490,6 @@ body.ingest-complete-flash #systemMessage span:last-child{
     text-shadow:
         0 0 18px #FFFFFF,
         0 0 48px var(--primary),
-        0 0 90px rgba(123,232,255,.72);
+        0 0 90px rgba(var(--accent-rgb,123,232,255),.72);
 
 }

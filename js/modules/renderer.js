@@ -82,16 +82,26 @@ function createEntryCard(entry, index) {
             STATUS : ${entry.status}
         </div>
 
-        ${window.FEATURES.probability ? `
+        ${window.FEATURES.probability && !Dominion.active ? `
         <div class="movieProbability">
             <span>PROBABILITY</span>
-            <strong>${escapeHTML(Probability.format(Probability.uniform(App.entries.length)))}</strong>
+            <strong>${escapeHTML(Probability.format(Queen.probability(entry)))}</strong>
         </div>` : ""}
 
+        ${Queen.enabled() ? `<label class="weightControl">WEIGHT <input class="queenWeight" type="range" min="1" max="10" step="1" value="${Queen.weight(entry)}" ${Queen.busy() ? "disabled" : ""}><strong class="weightValue">${Queen.weight(entry)}</strong></label>` : ""}
         <div class="movieBar"></div>
     `;
 
     attachEntryEvents(card, entry);
+    const weight = card.querySelector(".queenWeight");
+    if (weight) {
+        weight.addEventListener("dblclick", e => e.stopPropagation());
+        weight.closest("label").addEventListener("dblclick", e => e.stopPropagation());
+        weight.addEventListener("input", () => {
+            if (Queen.busy() || !Queen.enabled()) { weight.value = Queen.weight(entry); return; }
+            entry.weight = Number(weight.value); saveEntries(); Queen.refresh();
+        });
+    }
 
     return card;
 }

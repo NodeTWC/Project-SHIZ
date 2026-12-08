@@ -73,6 +73,7 @@ function resetResultPanel() {
 
 function resetSystem() {
     if (App.isRunning) return;
+    Dominion.clear();
 
     App.selectedEntry = null;
     App.selectedIndex = -1;
@@ -100,5 +101,6 @@ function closeBootScreen() {
     setTimeout(() => {
         DOM.bootScreen.classList.add("is-hidden");
         Terminal.system("Boot screen closed.");
+        Emblems.open();
     }, 2300);
 }

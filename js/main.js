@@ -26,6 +26,8 @@ function init() {
         resetCreatorCard();
 
         bindEvents();
+        Queen.bind();
+        Emblems.init();
 
         Terminal.system(`${SYSTEM.project} interface online.`);
         Terminal.system(`${SYSTEM.name} standby.`);

@@ -26,7 +26,14 @@ var Engine = {
             return;
         }
 
+        if (Dominion.active && App.entries.length < 2) { Terminal.warn("DOMINION requires at least two entries."); return; }
+        Dominion.clear();
+        App.selectedEntry = null; App.selectedIndex = -1;
         App.isRunning = true;
+        Dominion.syncAbort(Dominion.active);
+        Queen.resultMode = Dominion.active ? "DOMINION MODE" : Queen.enabled() ? "QUEEN MODE" : "JUSTICE MODE";
+        Queen.sync();
+        Terminal.system(`SELECTION MODE : ${Queen.resultMode}`);
 
         DOM.startButton.disabled = true;
         DOM.resetButton.disabled = true;
@@ -38,19 +45,29 @@ var Engine = {
         try {
             Terminal.system("Start command accepted.");
 
-            await Scene.boot();
-            await Scene.auth();
-            await Scene.database();
-            await Scene.scan();
+            await Scene.boot(); await Dominion.waitConfirmation();
+            await Scene.auth(); await Dominion.waitConfirmation();
+            await Scene.database(); await Dominion.waitConfirmation();
+            if (Dominion.active) await Dominion.run();
+            else await Scene.scan();
+            await Dominion.waitConfirmation();
+            Dominion.syncAbort(false);
             await Scene.lock();
             await Scene.result();
         } catch (error) {
+            if (error.message === "DOMINION_CEASEFIRE") {
+                Sound.stopAll(); Dominion.clear(); App.isRunning = false;
+                resetSystem(); Terminal.system("PAUSE CONFIRMED — TOURNAMENT TERMINATED");
+                return;
+            }
             console.error("[A.R.C.S. ENGINE ERROR]", error);
             Terminal.warn(`Engine stopped : ${error.message}`);
             setSystemMessage("ENGINE ERROR");
             Sound.stopAll();
+            Dominion.clear();
         } finally {
             App.isRunning = false;
+            Queen.sync();
 
             DOM.startButton.disabled = false;
             DOM.resetButton.disabled = false;
