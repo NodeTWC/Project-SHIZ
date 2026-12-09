@@ -5,7 +5,7 @@
     PROJECT SHIZ
     A.R.C.S.
 
-    Version 4.0.8
+    Version 4.1.2
 
     constants.js
 
@@ -20,7 +20,7 @@ const SYSTEM = {
     project: "PROJECT SHIZ",
     name: "A.R.C.S.",
     fullName: "Advanced Random Control System",
-    version: "4.0.8"
+    version: "4.1.2"
 };
 
 

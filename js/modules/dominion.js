@@ -36,6 +36,7 @@ window.Dominion = {
         Sound.stopAll();
         if (this.abortWait) this.abortWait(new Error("DOMINION_CEASEFIRE"));
     },
+    fast() { return this.el("domProgress").dataset.value === "fast"; },
     manual() { return this.el("domProgress").dataset.value === "manual"; },
     syncAuto() {
         for (const id of ["domAutoToggle", "domChartAutoToggle"]) {
@@ -62,7 +63,7 @@ window.Dominion = {
         }
     },
     changeProgress(value) {
-        if (!this.active || !["manual", "auto"].includes(value)) return;
+        if (!this.active || !["manual", "auto", "fast"].includes(value)) return;
         this.syncProgress(value);
         Terminal.system("PROGRESSION : " + value.toUpperCase());
         this.paused = false; this.syncAuto();
@@ -112,14 +113,14 @@ window.Dominion = {
         this.selectedTargets=[]; this.running = false; this.paused = false; this.syncAuto();
         this.hideMatch();
         if (this.gate) clearTimeout(this.gate.timer);
-        this.gate = null;
+        this.gate = null; this.fastBatch = false; this.el("domClose").disabled=false;
         this.authority = false; this.advancing = false; this.pending = null; this.rounds = [];
         document.body.classList.remove("dominion-authority", "dom-match-active");
         this.el("dominionPanel").hidden = true;
         this.el("domExecute").hidden = true; this.el("domNext").hidden = true;
         this.el("domBracket").close();
-        this.el("dominionRounds").querySelectorAll(".dom-column").forEach(e => e.remove());
-        this.el("domLinks").replaceChildren();
+        this.el("dominionRounds").querySelectorAll(".dom-column, .dom-mirror-label").forEach(e => e.remove());
+        this.el("domLinks").replaceChildren(); this.pathCache=new Map();
         this.el("domBracketStatus").textContent = "TOURNAMENT NOT INITIALIZED";
         const choice = this.el("dominionChoice"); choice.hidden = true; choice.replaceChildren();
     },
@@ -134,7 +135,7 @@ window.Dominion = {
         const root = this.el("dominionRounds"), viewport = this.el("domBracketScroll");
         const w = root.offsetWidth, h = root.offsetHeight;
         if (!w || !h || !viewport.clientWidth || !viewport.clientHeight) return;
-        const scale = Math.min(1, viewport.clientWidth / w, viewport.clientHeight / h);
+        const scale = Math.min(viewport.clientWidth / w, viewport.clientHeight / h);
         root.style.transform = `translate(${(viewport.clientWidth-w*scale)/2}px, ${(viewport.clientHeight-h*scale)/2}px) scale(${scale})`;
         this.el("domSaveChart").disabled = !root.querySelector(".dom-column") || !!this.savingChart;
     },
@@ -173,7 +174,7 @@ window.Dominion = {
             this.linkFrame = 0; this.fitChart(); this.drawLinks();
         });
     },
-    close() { this.el("domBracket").close(); },
+    close() { if (!this.fastBatch) this.el("domBracket").close(); },
     advance() {
         if (!this.pending || this.confirming || this.abortRequested) return;
         const resolve = this.pending; this.pending = null; this.abortWait = null;
@@ -196,12 +197,27 @@ window.Dominion = {
     status(text) { this.el("dominionStatus").textContent = text; setSystemMessage(text); },
     node(entry, text) {
         const el = document.createElement("div"); el.className = "dom-entry" + (entry?.wild ? " wild" : "");
-        el.textContent = text ?? entry?.title ?? ""; return el;
+        el.textContent = text ?? entry?.title ?? ""; el.title=el.textContent; return el;
     },
     prepareChart(count) {
         const root = this.el("dominionRounds");
+        this.routes=[]; this.orders=[]; this.pathCache=new Map();
+        let weights=Array(count).fill(1);
         for (let r=1; count>1; r++) {
             const odd = count % 2;
+            const order=weights.map((_,i)=>i);
+            if(r>1){
+                order.sort((a,b)=>weights[b]-weights[a] || a-b);
+                const lone=odd?order.shift():null, arranged=[];
+                while(order.length) arranged.push(order.shift(),order.pop());
+                if(lone!==null) arranged.push(lone);
+                order.push(...arranged);
+                this.routes[r-2]=[];
+                order.forEach((old,slot)=>this.routes[r-2][old]=slot);
+            }
+            this.orders[r-1]=order;
+            const ordered=order.map(i=>weights[i]); if(odd)ordered.push(1);
+            weights=Array.from({length:ordered.length/2},(_,i)=>ordered[2*i]+ordered[2*i+1]);
             count=Math.ceil(count/2);
             const slots = Array.from({length:count},()=>[null,null]);
             if (odd) slots[count-1][1] = {wild:true, title:"WILD CARD"};
@@ -209,7 +225,7 @@ window.Dominion = {
         }
     },
     buildColumn(pairs, round, placeholder=false) {
-        const column = document.createElement("section"); column.className = "dom-column";
+        const column = document.createElement("div"); column.className = "dom-column";
         const h = document.createElement("h3"); h.textContent = pairs.length === 1 ? "GRAND FINAL" : `ROUND ${String(round).padStart(2,"0")}`; column.append(h);
         const matches = pairs.map((pair,i) => {
             const row = document.createElement("div"); row.className = "dom-bracket-match";
@@ -224,26 +240,95 @@ window.Dominion = {
         const old=root.querySelector(`.dom-column[data-round="${round}"]`);
         if(old) old.replaceWith(column); else root.append(column);
         if(!placeholder) this.rounds.push(matches);
+        this.layoutChart();
         return matches;
     },
     makeRound(pairs, round) {
-        return this.buildColumn(pairs,round);
+        const col=this.el("dominionRounds").querySelector(`.dom-column[data-round="${round}"]`);
+        const matches=[...col.querySelectorAll(".dom-bracket-match")].map((row,i)=>{
+            const [a,b,out]=row.querySelectorAll(".dom-entry"), cards=[a,b];
+            cards.forEach((c,j)=>{c.textContent=pairs[i][j].title;c.title=c.textContent;c.classList.toggle("wild",!!pairs[i][j].wild);});
+            return {pair:pairs[i],row,cards,out,winner:null};
+        });
+        this.rounds.push(matches); return matches;
+    },
+    layoutChart() {
+        const root=this.el("dominionRounds"), cols=[...root.querySelectorAll(".dom-column")];
+        if (!cols.length) return;
+        const rows=cols.map(c=>[...c.querySelectorAll(".dom-bracket-match")]);
+        const depth=rows.length, pitch=48, cardW=126, step=150, finalGap=158, center=(depth-1)*step+finalGap+cardW/2+12;
+        const placements=[], counters=[0,0];
+        const source=(r,slot)=>this.routes[r-1]?.indexOf(slot) ?? -1;
+        const walk=(r,i,side)=>{
+            const cards=[...rows[r][i].querySelectorAll(".dom-entry")];
+            const ys=[0,1].map(j=>{const prev=source(r,i*2+j);return r>0&&prev>=0?walk(r-1,prev,side):counters[side]++*pitch;});
+            const x=center+(side===0?-1:1)*(finalGap+(depth-1-r)*step);
+            cards.slice(0,2).forEach((c,j)=>placements.push({c,side,x,y:ys[j]}));
+            cards[2].style.display="none";
+            return (ys[0]+ys[1])/2;
+        };
+        const fc=[...rows[depth-1][0].querySelectorAll(".dom-entry")];
+        for(let side=0;side<2;side++){
+            const prev=source(depth-1,side);
+            const y=depth>1&&prev>=0?walk(depth-2,prev,side):counters[side]++*pitch;
+            placements.push({c:fc[side],side,x:center+(side===0?-finalGap:finalGap),y});
+        }
+        const max=Math.max(...counters,1), height=max*pitch+56;
+        root.querySelectorAll(".dom-mirror-label").forEach(e=>e.remove());
+        const label=(text,x)=>{const e=document.createElement("div");e.className="dom-mirror-label";e.textContent=text;e.style.left=`${x}px`;root.append(e);};
+        for(let r=0;r<depth-1;r++)for(const side of [-1,1])label(`ROUND ${String(r+1).padStart(2,"0")}`,center+side*(finalGap+(depth-1-r)*step));
+        label("GRAND FINAL",center);
+        // Keep the existing tree and routes; compact only newly injected wild slots.
+        const byCard=new Map();
+        for(const p of placements){
+            p.top=fc.includes(p.c)?height/2-19:(counters[p.side]>1 ? 32+p.y*(height-82)/((counters[p.side]-1)*pitch) : height/2-19);
+            byCard.set(p.c,p);
+        }
+        const clearance=48; // 38px card plus 10px separation
+        for(let r=1;r<depth-1;r++){
+            rows[r].forEach((row,i)=>{
+                const cards=[...row.querySelectorAll(".dom-entry")];
+                for(let j=0;j<2;j++){
+                    if(source(r,i*2+j)>=0 || !cards[j].classList.contains("wild")) continue;
+                    const p=byCard.get(cards[j]), mate=byCard.get(cards[1-j]);
+                    if(!p||!mate) continue;
+                    // Preserve vertical order in this column, so unrelated branches
+                    // cannot be crossed by the shortened incoming connector.
+                    const peers=placements.filter(q=>q!==p&&q.x===p.x);
+                    const above=peers.filter(q=>q.top<p.top).map(q=>q.top+clearance);
+                    const below=peers.filter(q=>q.top>p.top).map(q=>q.top-clearance);
+                    const lo=Math.max(32,...above), hi=Math.min(height-50,...below);
+                    const desired=mate.top+(p.top>=mate.top?clearance:-clearance);
+                    if(lo<=hi) p.top=Math.max(lo,Math.min(hi,desired));
+                }
+            });
+        }
+        for(const {c,side,x,top} of placements){c.dataset.side=side===0?"left":"right";Object.assign(c.style,{left:`${x-cardW/2}px`,top:`${top}px`});}
+        fc[2].dataset.side="center";Object.assign(fc[2].style,{left:`${center-80}px`,top:`${height/2-36}px`});
+        root.style.width=`${center*2}px`;root.style.height=`${height}px`;
+        this.fitChart();this.scheduleLinks();
+    },
+    nextCard(round,i){
+        const slot=this.routes[round-1]?.[i]; if(slot===undefined)return null;
+        return this.el("dominionRounds").querySelector(`.dom-column[data-round="${round+1}"]`)?.querySelectorAll(".dom-bracket-match")[Math.floor(slot/2)]?.querySelectorAll(".dom-entry")[slot%2];
     },
     drawLinks() {
         if (!this.el("domBracket").open) return;
         const root = this.el("dominionRounds"), svg = this.el("domLinks"), base = root.getBoundingClientRect();
-        svg.setAttribute("width",root.offsetWidth); svg.setAttribute("height",root.offsetHeight); svg.replaceChildren();
-        const line = (a,b,cls,progress = 1) => {
+        svg.setAttribute("width",root.offsetWidth); svg.setAttribute("height",root.offsetHeight); 
+        const line = (a,b,cls,progress = 1,key) => {
             const x=a.getBoundingClientRect(), y=b.getBoundingClientRect();
             const sx = base.width / root.offsetWidth || 1, sy = base.height / root.offsetHeight || 1;
-            const x1=(x.right-base.left)/sx, y1=(x.top+x.height/2-base.top)/sy, x2=(y.left-base.left)/sx, y2=(y.top+y.height/2-base.top)/sy;
-            const mid=(x1+x2)/2; const p=document.createElementNS("http://www.w3.org/2000/svg","path");
-            p.setAttribute("d",`M${x1} ${y1} H${mid} V${y2} H${x2}`); p.setAttribute("class",cls); svg.append(p);
+            const right = x.left < y.left;
+            const x1=((right?x.right:x.left)-base.left)/sx, y1=(x.top+x.height/2-base.top)/sy, x2=((right?y.left:y.right)-base.left)/sx, y2=(y.top+y.height/2-base.top)/sy;
+            const mid=(x1+x2)/2; const p=this.pathCache.get(key)||document.createElementNS("http://www.w3.org/2000/svg","path");
+            if(!this.pathCache.has(key)){this.pathCache.set(key,p);svg.append(p);}
+            p.setAttribute("d",`M${x1} ${y1} H${mid} V${y2} H${x2}`); if(p.getAttribute("class")!==cls){p.setAttribute("class",cls);if(cls)svg.append(p);}
             if (cls && progress < 1) {
                 const length = p.getTotalLength();
                 p.style.strokeDasharray = `${length} ${length}`;
                 p.style.strokeDashoffset = String(length * (1 - progress));
-            }
+            } else {p.style.strokeDasharray="";p.style.strokeDashoffset="";}
         };
         const columns = [...root.querySelectorAll(".dom-column")];
         columns.forEach((column,r) => {
@@ -256,9 +341,8 @@ window.Dominion = {
                 const cls = m?.winner ? (m.winner.wild ? "lit gold" : "lit") : "";
                 const phase = m?.visualPhase ?? 0;
                 const progress = m?.visualProgress ?? 1;
-                for(let j=0;j<2;j++) line(cards[j],cards[2],m?.winner && (m.merged || m.winner===m.pair[j] || (m.winner.wild && m.pair[j].wild)) && phase>=1 ? cls : "", phase===1 ? progress : 1);
-                const target = nextRows[Math.floor(i/2)]?.querySelectorAll(".dom-entry")[i%2];
-                if(target) line(cards[2],target,phase>=2 ? cls : "", phase===2 ? progress : 1);
+                const target=this.nextCard(r+1,i)||cards[2];
+                for(let j=0;j<2;j++) line(cards[j],target,m?.winner && (m.merged || m.winner===m.pair[j] || (m.winner.wild && m.pair[j].wild)) && phase>=1 ? cls : "", phase===1 ? progress : 1,`${r}:${i}:${j}`);
             });
         });
     },
@@ -267,7 +351,7 @@ window.Dominion = {
         const status = this.el("domBracketStatus");
         const reveal = card => {
             if (!card) return;
-            card.textContent = winner.title;
+            card.textContent = winner.title; card.title=winner.title;
             card.classList.add("winner");
             card.classList.toggle("wild", !!winner.wild);
         };
@@ -294,9 +378,9 @@ window.Dominion = {
         await travel(1,600);
         reveal(m.out);
         const nextColumn = this.el("dominionRounds").querySelector(`.dom-column[data-round="${round+1}"]`);
-        const nextCard = nextColumn?.querySelectorAll(".dom-bracket-match")[Math.floor(i/2)]?.querySelectorAll(".dom-entry")[i%2];
+        const nextCard = this.nextCard(round,i);
         if (nextCard) {
-            await travel(2,800);
+            await this.delay(150);
             reveal(nextCard);
         }
         await this.waitConfirmation();
@@ -359,10 +443,10 @@ window.Dominion = {
             name.title = name.textContent;
         });
     },
-    decision() {
+    decision(pair) {
         this.checkAbort();
         const panel = this.el("dominionChoice"); panel.replaceChildren(); panel.hidden = false;
-        const heading = document.createElement("h3"); heading.textContent = "REMATCH DETECTED — OPERATOR DECISION REQUIRED"; panel.append(heading);
+        const heading = document.createElement("h3"); heading.textContent = "REMATCH DETECTED — OPERATOR DECISION REQUIRED"; panel.append(heading); if(pair){const p=document.createElement("p");p.textContent=pair.map(e=>e.title).join(" VS ");panel.append(p);}
         return new Promise((resolve,reject) => {
             this.abortWait = reject;
             for (const [label,value] of [["REMATCH — 再戦",true],["SURRENDER — 勝利権を譲る",false]]) {
@@ -377,6 +461,51 @@ window.Dominion = {
         this.close(); this.hideMatch(); setRingMode("scan"); Sound.play("scan_loop"); setSystemMessage("TARGET ACQUISITION..."); await this.delay(1000);
         const winner=this.pick(pair); Sound.stop("scan_loop"); Sound.play("lock"); setRingMode("lock"); return winner;
     },
+    async chartChoice(fn){
+        const panel=this.el("dominionChoice"), parent=panel.parentNode;
+        this.el("domBracket").append(panel);panel.classList.add("chart-choice");
+        try{return await fn();}finally{panel.hidden=true;panel.classList.remove("chart-choice");parent.append(panel);}
+    },
+    async fastRound(matches, start, round, final, previousWild, survivors) {
+        this.fastBatch=true; this.el("domClose").disabled=true; this.hideMatch(); if(!this.el("domBracket").open)this.open();
+        const batch=matches.slice(start), status=this.el("domBracketStatus");
+        try {
+            while(this.paused && !this.manual()) await this.delay(80);
+            status.textContent=`ROUND ${round} — TARGET LOCK`;
+            for(const m of batch) m.row.classList.add("current");
+            await this.delay(800);
+            for(const m of batch) {
+                const wilds=m.pair.filter(e=>e.wild), challenger=m.pair.find(e=>!e.wild);
+                let winner;
+                if(wilds.length===2) { m.merged=true; winner=this.wild(wilds.reduce((n,e)=>n+(e.count||1),0)); Terminal.system("AUTHORITY MERGED : "+winner.title); }
+                else if(wilds.length===1) {
+                    let fight=true;
+                    if(!final && previousWild.has(challenger)) { fight=await this.chartChoice(()=>this.decision(m.pair)); }
+                    winner=fight?this.pick(m.pair):challenger;
+                    if(!fight) Terminal.system("WILD CARD SURRENDER");
+                    if(winner===challenger) previousWild.add(challenger);
+                } else { winner=this.pick(m.pair); previousWild.delete(winner); }
+                m.winner=winner; survivors.push(winner); Terminal.result(`MATCH WINNER : ${winner.title}`);
+            }
+            await this.waitConfirmation();
+            for(const m of batch) { m.row.classList.remove("current"); m.cards.forEach((c,j)=>c.classList.add(m.merged||m.pair[j]===m.winner?"winner":"loser")); }
+            const reveal=(c,w)=>{if(c){c.textContent=w.title;c.title=w.title;c.classList.add("winner");c.classList.toggle("wild",!!w.wild);}};
+            const travel=async(phase,duration)=>{
+                const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                const begin=performance.now();
+                await new Promise((resolve,reject)=>{const frame=now=>{if(this.abortRequested){reject(new Error("DOMINION_CEASEFIRE"));return;} const p=reduced?1:Math.min(1,(now-begin)/duration); for(const m of batch){m.visualPhase=phase;m.visualProgress=p;} this.drawLinks(); if(p<1)requestAnimationFrame(frame);else resolve();};requestAnimationFrame(frame);});
+                await this.waitConfirmation();
+            };
+            status.textContent="ADVANCEMENT IN PROGRESS";
+            await travel(1,final?1200:650);
+            for(const m of batch) reveal(m.out,m.winner);
+            if(!final){batch.forEach((m,j)=>reveal(this.nextCard(round,start+j),m.winner));}
+            for(const m of batch){m.visualPhase=3;m.visualProgress=1;}
+            this.drawLinks();status.textContent=final?"CHAMPION CONFIRMED":`ROUND ${round} COMPLETE`;
+            await this.delay(final?1500:500);
+            while(this.paused && !this.manual()) {await this.delay(80);}
+        } finally {this.fastBatch=this.fast();this.el("domClose").disabled=this.fastBatch;}
+    },
     async run() {
         this.checkAbort();
         this.running = true; this.paused = false; this.syncAuto();
@@ -386,10 +515,12 @@ window.Dominion = {
         this.prepareChart(originals.length);
         this.el("dominionPanel").hidden = false; document.body.classList.add("dom-match-active");
         while (survivors.length > 1) {
-            round++; const pairs = this.pairs(survivors, Math.random, round === 1); const final = pairs.length === 1;
+            round++; if(round>1)survivors=this.orders[round-1].map(i=>survivors[i]); const pairs = this.pairs(survivors, Math.random, round === 1); const final = pairs.length === 1;
             if (survivors.length % 2) Terminal.system("WILD CARD INSERTED");
             const matches = this.makeRound(pairs,round); survivors = [];
             for (const [i,m] of matches.entries()) {
+                if(this.fast()) { await this.fastRound(matches,i,round,final,previousWild,survivors); break; }
+                this.fastBatch=false;this.el("domClose").disabled=false;this.close();
                 m.row.classList.add("current"); setAppState("SCAN"); setRingMode("idle");
                 const label = `${final ? "GRAND FINAL" : "ROUND " + round} / MATCH ${i+1} OF ${matches.length}`;
                 this.status(label); this.el("domBracketStatus").textContent = label;
@@ -408,7 +539,7 @@ window.Dominion = {
                     }
                     this.status("AUTHORITY MERGED"); Terminal.system("AUTHORITY MERGED : "+winner.title); await this.delay(900);
                 } else if (wilds.length===1) {
-                    const fight=!previousWild.has(challenger) || await this.decision();
+                    const fight=final || !previousWild.has(challenger) || await this.decision();
                     if (!fight) { winner=challenger; Terminal.system("WILD CARD SURRENDER"); }
                     else { winner=await this.battle(m.pair); }
                     if (winner===challenger) previousWild.add(challenger);
@@ -422,7 +553,7 @@ window.Dominion = {
                 await this.waitButton("domNext",final?"VIEW RESULT":"NEXT MATCH",3000);
             }
         }
-        this.hideMatch();
+        const keepChart=this.fastBatch; if(!keepChart)this.close(); this.hideMatch();
         document.body.classList.remove("dom-match-active"); this.el("dominionPanel").hidden=true;
         this.running = false; this.paused = false; this.syncAuto();
         let winner = survivors[0];
@@ -430,9 +561,15 @@ window.Dominion = {
             this.authority = true; document.body.classList.add("dominion-authority");
             this.el("dominionPanel").hidden=false;
             this.status("AUTHORITY TRANSFERRED"); Terminal.system("WILD CARD WINS — AUTHORITY TRANSFERRED");
-            const chosen = await this.choose(originals, winner.count||1);
+            const chosen = await (keepChart?this.chartChoice(()=>this.choose(originals,winner.count||1)):this.choose(originals,winner.count||1));
             winner = chosen[0]; this.selectedTargets=chosen; this.el("dominionPanel").hidden=true;
             Terminal.result(`OPERATOR SELECTION : ${winner.title}`);
+        }
+        if(keepChart){
+            this.el("domBracketStatus").textContent="TOURNAMENT COMPLETE — "+winner.title;
+            const button=this.el("domNext");button.textContent="VIEW RESULT";button.hidden=false;
+            await new Promise((resolve,reject)=>{this.abortWait=reject;button.onclick=()=>{if(this.confirming)return;this.abortWait=null;resolve();};});
+            button.hidden=true;this.fastBatch=false;this.el("domClose").disabled=false;this.close();
         }
         App.selectedEntry = winner; App.selectedIndex = App.entries.indexOf(winner);
     },

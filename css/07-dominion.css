@@ -197,3 +197,50 @@ body.dominion-mode #domAbort {
 #domBracketStatus { flex:none; }
 #domSaveChart:disabled { opacity:.5; cursor:wait; }
 @media(max-width:768px){ #domBracket {padding:8px;gap:6px} #domBracket .dom-bracket-head {gap:5px} #domBracket .dom-bracket-head button {min-height:32px;padding:5px 8px;font-size:10px} }
+
+/* v4.0.9 — mirrored tournament */
+#dominionRounds {display:block;padding:0;}
+#dominionRounds .dom-column {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+#dominionRounds .dom-column::after,#dominionRounds .dom-column h3,#dominionRounds .dom-bracket-match>small,#dominionRounds .dom-champion-label {display:none;}
+#dominionRounds .dom-bracket-match {position:static;display:contents;}
+#dominionRounds .dom-bracket-match>.dom-entry {position:absolute;width:112px;height:44px;min-height:44px;padding:3px;font-size:12px;line-height:1.15;overflow:hidden;overflow-wrap:anywhere;pointer-events:auto;z-index:3;}
+#dominionRounds .dom-entry[data-side="center"] {border:2px solid #e9c675;box-shadow:0 0 14px #e9c67555;}
+#dominionRounds .dom-entry[data-side="center"]:empty::after {content:"CHAMPION";color:#e9c675;}
+#dominionRounds .current>.dom-entry:not(.dom-output) {box-shadow:0 0 12px #ff626c;}
+#domProgress.dom-progress-switch,#domChartProgress.dom-progress-switch {grid-template-columns:repeat(3,minmax(0,1fr));width:280px;}
+.dom-progress-switch::before {width:calc((100% - 6px)/3);}
+.dom-progress-switch[data-value="fast"]::before {transform:translateX(200%);}
+
+.dom-mirror-label{position:absolute;top:12px;transform:translateX(-50%);font-size:13px;letter-spacing:1px;color:#ff999f;white-space:nowrap;}
+
+/* v4.0.10 — isolate mirrored chart from HUD panel glass and grid rules */
+#dominionRounds .dom-column { backdrop-filter:none; -webkit-backdrop-filter:none; filter:none; transform:none; min-width:0; min-height:0; }
+#dominionRounds .dom-column:not(:last-child)::after { display:none; }
+#dominionRounds .dom-bracket-match>.dom-entry { grid-area:auto; width:124px; height:38px; min-height:38px; font-size:15px; line-height:1.1; color:#ffd6da; border-color:#a75b68; text-shadow:none; }
+#dominionRounds .dom-entry.wild {color:#e9c675;}
+#dominionRounds .dom-entry:empty {border-color:#75434d;}
+#domLinks path {stroke:#a75b68;stroke-width:2;}
+#dominionRounds .dom-entry[data-side="center"] {height:38px;min-height:38px;}
+
+/* v4.0.11 — compact stable chart */
+#dominionRounds .dom-bracket-match>.dom-entry{width:150px;animation:none;transition:none;filter:none;box-shadow:none;}
+#dominionRounds .dom-entry[data-side="center"]{width:180px;}
+#dominionRounds .dom-entry.winner{border-color:#ff6575;background:#381b25;}
+#dominionRounds .dom-entry.wild{border-color:#e9c675;background:#241e13;}
+#dominionRounds .current>.dom-entry:not(.dom-output){box-shadow:none;border-color:#ff9ba8;background:#381b25;}
+#domLinks path.lit,#domLinks path.gold{filter:none;}
+#domBracket[open]{animation:none;}
+#domBracket .chart-choice:not([hidden]){position:absolute;inset:15% 12%;z-index:10;overflow:auto;padding:24px;background:#130d13;border:1px solid #e9c675;box-shadow:0 0 0 100vmax #0009;}
+#domNext[hidden]{display:none!important;}
+#domBracket:has(#domNext:not([hidden])) #domNext{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:5;margin:0;}
+
+/* v4.1.0 — compact mirrored overview, independent vertical distribution */
+#dominionRounds .dom-bracket-match>.dom-entry{width:126px;height:38px;min-height:38px;font-size:16px;line-height:1.08;padding:2px 4px;border-color:#b66c79;}
+#dominionRounds .dom-entry:empty{border-color:#92515e;}
+#dominionRounds .dom-entry.wild{border-color:#e9c675;}
+#dominionRounds .dom-entry[data-side="center"]{width:160px;height:72px;min-height:72px;border:2px solid #e9c675;color:#ffe2a0;font-size:19px;background:#2b2117;}
+#dominionRounds .dom-entry[data-side="center"]:empty::after{font-size:15px;letter-spacing:1px;}
+#dominionRounds .dom-mirror-label{top:8px;font-size:14px;}
+#domLinks path{stroke:#b66c79;stroke-width:2.5;}
+#domLinks path.lit{stroke:#ff6575;stroke-width:3.5;}
+#domLinks path.gold{stroke:#e9c675;stroke-width:3.5;}

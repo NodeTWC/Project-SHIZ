@@ -127,7 +127,7 @@
         <div id="modeControls" class="mode-controls" hidden>
             <div class="mode-buttons"><button id="justiceToggle" type="button">JUSTICE MODE</button><button id="queenToggle" type="button">QUEEN MODE</button><button id="dominionToggle" type="button">DOMINION MODE</button></div>
             <div id="modeCaption"></div>
-            <div id="domProgressLabel" hidden><span>PROGRESSION</span><div id="domProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button></div></div>
+            <div id="domProgressLabel" hidden><span>PROGRESSION</span><div id="domProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button><button type="button" data-mode="fast" aria-pressed="false">FAST FORWARD</button></div></div>
             <button id="resetWeights" type="button" hidden>RESET WEIGHTS</button>
         </div>
         <div class="register">
@@ -370,7 +370,7 @@
 <dialog id="domAbortDialog" aria-labelledby="domAbortTitle">
 <h2 id="domAbortTitle">PAUSE PROTOCOL</h2><h3>この勝負、預かりますか？</h3><p>トーナメントの進行状況は破棄されます。登録作品は保持されます。</p><div class="dom-abort-actions"><button id="domAbortYes" type="button">YES — 勝負を預ける</button><button id="domAbortNo" type="button">NO — 勝負を続ける</button></div></dialog>
 <dialog id="domBracket" aria-labelledby="domBracketTitle">
-<div class="dom-bracket-head"><h2 id="domBracketTitle">TOURNAMENT CHART</h2><div class="dom-chart-progress"><span>PROGRESSION</span><div id="domChartProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button></div></div><button id="domChartAutoToggle" class="dom-auto-toggle" type="button" hidden>STOP</button><button id="domChartAbort" class="dom-abort" type="button" hidden>PAUSE</button><button id="domSaveChart" type="button">SAVE PNG</button><button id="domClose" type="button">CLOSE</button></div>
+<div class="dom-bracket-head"><h2 id="domBracketTitle">TOURNAMENT CHART</h2><div class="dom-chart-progress"><span>PROGRESSION</span><div id="domChartProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button><button type="button" data-mode="fast" aria-pressed="false">FAST FORWARD</button></div></div><button id="domChartAutoToggle" class="dom-auto-toggle" type="button" hidden>STOP</button><button id="domChartAbort" class="dom-abort" type="button" hidden>PAUSE</button><button id="domSaveChart" type="button">SAVE PNG</button><button id="domClose" type="button">CLOSE</button></div>
 <div id="domBracketStatus" aria-live="polite"></div>
 <div id="domBracketScroll"><div id="dominionRounds"><svg id="domLinks" aria-hidden="true"></svg></div></div>
 <button id="domNext" type="button" hidden>NEXT MATCH</button>

@@ -2575,3 +2575,27 @@ body.is-dragging-file::after{
 #candidateListDialog .candidate-item.checked { border-color:var(--success); background:rgba(125,255,182,.08); }
 #candidateListDialog .candidate-number { color:var(--muted); font-size:11px; }
 #candidateListDialog input[type=checkbox] { appearance:auto; width:17px; height:17px; margin:0; accent-color:var(--success); }
+
+/* CHECK LIST modal controls — v4.1.1 */
+#candidateListDialog #candidateListClose,
+#candidateListDialog #candidateListReset {
+    appearance:none; min-height:44px; padding:10px 20px;
+    border:1px solid var(--primary); border-radius:7px;
+    background:linear-gradient(135deg,rgba(var(--accent-rgb,123,232,255),.16),rgba(var(--accent-rgb,123,232,255),.05));
+    color:var(--sub); font-family:var(--font-main); font-size:13px;
+    font-weight:800; letter-spacing:1.2px; cursor:pointer;
+    box-shadow:inset 0 0 10px rgba(var(--accent-rgb,123,232,255),.08);
+    transition:background .15s,box-shadow .15s;
+}
+#candidateListDialog #candidateListClose:hover,
+#candidateListDialog #candidateListReset:hover {
+    background:rgba(var(--accent-rgb,123,232,255),.22);
+    box-shadow:0 0 12px rgba(var(--accent-rgb,123,232,255),.25);
+}
+#candidateListDialog #candidateListClose:focus-visible,
+#candidateListDialog #candidateListReset:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+#candidateListDialog #candidateListClose:active,
+#candidateListDialog #candidateListReset:active { background:rgba(var(--accent-rgb,123,232,255),.30); }
+@media(max-width:480px) {
+    #candidateListDialog #candidateListClose, #candidateListDialog #candidateListReset { padding:8px 12px; font-size:11px; }
+}
