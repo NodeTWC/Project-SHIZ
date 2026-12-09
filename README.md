@@ -1,4 +1,4 @@
-Release A.R.C.S. v4.0.5
+Release A.R.C.S. v4.0.6
 
 【使い方】
 
