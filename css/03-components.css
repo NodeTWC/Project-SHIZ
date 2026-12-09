@@ -2549,7 +2549,22 @@ body.is-dragging-file::after{
 .result-title[data-revealing="true"] { overflow:hidden; }
 
 /* Candidate review overlay */
-#candidateListOpen { width:100%; margin: 0 0 10px; }
+#candidateListOpen {
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    width:100%; min-height:46px; margin:0 0 10px; padding:10px 14px;
+    box-sizing:border-box; border:1px solid var(--panel-border-strong); border-radius:6px;
+    background:linear-gradient(135deg,rgba(var(--accent-rgb,123,232,255),.10),var(--panel-dark));
+    color:var(--primary); font-size:13px; letter-spacing:2px;
+    box-shadow:inset 0 0 10px rgba(var(--accent-rgb,123,232,255),.05);
+}
+#candidateListOpen svg { width:19px; height:19px; flex:none; }
+#candidateListOpen:hover:not(:disabled), #candidateListOpen:focus-visible {
+    border-color:var(--primary); background:rgba(var(--accent-rgb,123,232,255),.17);
+    box-shadow:0 0 12px rgba(var(--accent-rgb,123,232,255),.22);
+}
+#candidateListOpen:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+#candidateListOpen:active:not(:disabled) { transform:scale(.98); }
+#candidateListOpen:disabled { opacity:.45; cursor:not-allowed; }
 #candidateListDialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(1200px,94vw); max-width:94vw; max-height:90vh; overflow:auto; padding:clamp(12px,2vw,24px); background:var(--bg-deep); color:var(--text); border:1px solid var(--panel-border-strong); border-radius:12px; box-shadow:var(--shadow-strong); }
 #candidateListDialog::backdrop { background:rgba(0,0,0,.78); }
 #candidateListDialog .candidate-head, #candidateListDialog .candidate-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
