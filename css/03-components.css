@@ -2547,3 +2547,16 @@ body.is-dragging-file::after{
 /* Stable result title layout */
 .result-title { display:block; align-content:center; width:100%; min-width:0; letter-spacing:0; }
 .result-title[data-revealing="true"] { overflow:hidden; }
+
+/* Candidate review overlay */
+#candidateListOpen { width:100%; margin: 0 0 10px; }
+#candidateListDialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(1200px,94vw); max-width:94vw; max-height:90vh; overflow:auto; padding:clamp(12px,2vw,24px); background:var(--bg-deep); color:var(--text); border:1px solid var(--panel-border-strong); border-radius:12px; box-shadow:var(--shadow-strong); }
+#candidateListDialog::backdrop { background:rgba(0,0,0,.78); }
+#candidateListDialog .candidate-head, #candidateListDialog .candidate-tools { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+#candidateListDialog h2 { margin:0; color:var(--primary); }
+#candidateListDialog p { font-size:13px; color:var(--sub); margin:12px 0; }
+#candidateListItems { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:7px; margin-top:14px; }
+#candidateListDialog .candidate-item { display:grid; grid-template-columns:20px 24px minmax(0,1fr); align-items:center; gap:8px; padding:9px; min-height:38px; border:1px solid var(--panel-border); border-radius:5px; background:var(--panel-dark); cursor:pointer; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+#candidateListDialog .candidate-item.checked { border-color:var(--success); background:rgba(125,255,182,.08); }
+#candidateListDialog .candidate-number { color:var(--muted); font-size:11px; }
+#candidateListDialog input[type=checkbox] { appearance:auto; width:17px; height:17px; margin:0; accent-color:var(--success); }

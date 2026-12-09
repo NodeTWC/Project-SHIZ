@@ -40,6 +40,7 @@ function getStatusClass(status) {
 function render() {
     renderCounters();
     renderEntryCards();
+    CandidateList.sync();
 }
 
 function renderCounters() {

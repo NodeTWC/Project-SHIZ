@@ -101,3 +101,55 @@ function clearAllEntries() {
 
     Sound.play("clear");
 }
+
+// Review-only checklist; never modifies entry weights or eligibility.
+const CandidateList = {
+    checked: new Map(),
+    dialog: () => document.getElementById("candidateListDialog"),
+    sync() {
+        const live = new Map(App.entries.map(e => [e.id, e.title]));
+        for (const [id, title] of this.checked) {
+            if (!live.has(id) || live.get(id) !== title) this.checked.delete(id);
+        }
+        if (this.dialog().open) this.render();
+    },
+    count() {
+        document.getElementById("candidateListCount").textContent = `CHECKED ${this.checked.size} / ${App.entries.length}`;
+    },
+    render() {
+        const root = document.getElementById("candidateListItems");
+        root.replaceChildren();
+        if (!App.entries.length) root.textContent = "登録候補がありません。";
+        App.entries.forEach((entry, index) => {
+            const row = document.createElement("label");
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.checked = this.checked.has(entry.id);
+            const number = document.createElement("span");
+            number.className = "candidate-number";
+            number.textContent = String(index + 1).padStart(2, "0");
+            const title = document.createElement("span");
+            title.textContent = entry.title;
+            row.className = "candidate-item";
+            row.classList.toggle("checked", check.checked);
+            check.addEventListener("change", () => {
+                if (check.checked) this.checked.set(entry.id, entry.title);
+                else this.checked.delete(entry.id);
+                row.classList.toggle("checked", check.checked);
+                this.count();
+            });
+            row.append(check, number, title);
+            root.append(row);
+        });
+        this.count();
+    },
+    bind() {
+        document.getElementById("candidateListOpen").addEventListener("click", () => {
+            if (App.isRunning || Ingest.isActive || this.dialog().open) return;
+            this.sync(); this.render(); this.dialog().showModal();
+            document.getElementById("candidateListTitle").focus();
+        });
+        document.getElementById("candidateListClose").addEventListener("click", () => this.dialog().close());
+        document.getElementById("candidateListReset").addEventListener("click", () => { this.checked.clear(); this.render(); });
+    }
+};

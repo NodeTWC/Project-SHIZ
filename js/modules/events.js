@@ -11,6 +11,7 @@
 ==================================================*/
 
 function bindEvents() {
+    CandidateList.bind();
     DOM.addEntryButton.addEventListener("click", addEntry);
 
     DOM.clearAllButton.addEventListener("click", clearAllEntries);
@@ -88,7 +89,7 @@ function bindEvents() {
 function bindIngestEvents() {
     document.addEventListener("dragover", event => {
         event.preventDefault();
-        if (document.getElementById("modeSelect").open) return;
+        if (document.getElementById("modeSelect").open || CandidateList.dialog().open) return;
 
         if (App.isRunning || Ingest.isActive) return;
 
@@ -115,7 +116,7 @@ function bindIngestEvents() {
 
     document.addEventListener("drop", event => {
         event.preventDefault();
-        if (document.getElementById("modeSelect").open) return;
+        if (document.getElementById("modeSelect").open || CandidateList.dialog().open) return;
 
         document.body.classList.remove("is-dragging-file");
 

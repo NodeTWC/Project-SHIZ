@@ -113,6 +113,7 @@
     <section id="databasePanel">
 
         <h2>DATABASE</h2>
+        <button id="candidateListOpen" type="button">CANDIDATE LIST</button>
 
         <div class="counter single-counter">
 
@@ -360,6 +361,12 @@
 
     
 <!-- JS : Core -->
+<dialog id="candidateListDialog" aria-labelledby="candidateListTitle">
+  <div class="candidate-head"><h2 id="candidateListTitle" tabindex="-1">CANDIDATE LIST</h2><button id="candidateListClose" type="button">CLOSE</button></div>
+  <p>登録候補の確認用です。チェックは抽選対象や確率に影響しません。</p>
+  <div class="candidate-tools"><strong id="candidateListCount" aria-live="polite"></strong><button id="candidateListReset" type="button">CLEAR CHECKS</button></div>
+  <div id="candidateListItems"></div>
+</dialog>
 <dialog id="domAbortDialog" aria-labelledby="domAbortTitle">
 <h2 id="domAbortTitle">PAUSE PROTOCOL</h2><h3>この勝負、預かりますか？</h3><p>トーナメントの進行状況は破棄されます。登録作品は保持されます。</p><div class="dom-abort-actions"><button id="domAbortYes" type="button">YES — 勝負を預ける</button><button id="domAbortNo" type="button">NO — 勝負を続ける</button></div></dialog>
 <dialog id="domBracket" aria-labelledby="domBracketTitle">
