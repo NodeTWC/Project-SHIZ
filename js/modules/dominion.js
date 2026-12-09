@@ -88,6 +88,7 @@ window.Dominion = {
             for (const button of this.el(id).querySelectorAll("button[data-mode]")) button.onclick = () => { if (button.dataset.mode !== this.el("domProgress").dataset.value) this.changeProgress(button.dataset.mode); };
         }
         this.el("bracketToggle").onclick = () => this.open();
+        this.el("domSaveChart").onclick = () => this.saveChart();
         this.el("domClose").onclick = () => this.close();
         this.el("domBracket").addEventListener("cancel", e => { e.preventDefault(); this.close(); });
         this.el("domNext").onclick = () => this.advance();
@@ -125,13 +126,51 @@ window.Dominion = {
     open() {
         const dialog = this.el("domBracket");
         if (!dialog.open) dialog.showModal();
+        this.fitChart();
         this.drawLinks();
         this.scheduleLinks();
+    },
+    fitChart() {
+        const root = this.el("dominionRounds"), viewport = this.el("domBracketScroll");
+        const w = root.offsetWidth, h = root.offsetHeight;
+        if (!w || !h || !viewport.clientWidth || !viewport.clientHeight) return;
+        const scale = Math.min(1, viewport.clientWidth / w, viewport.clientHeight / h);
+        root.style.transform = `translate(${(viewport.clientWidth-w*scale)/2}px, ${(viewport.clientHeight-h*scale)/2}px) scale(${scale})`;
+        this.el("domSaveChart").disabled = !root.querySelector(".dom-column") || !!this.savingChart;
+    },
+    async saveChart() {
+        const root = this.el("dominionRounds"), button = this.el("domSaveChart");
+        if (this.savingChart || !root.querySelector(".dom-column")) return;
+        if (typeof html2canvas === "undefined") { alert("画像保存機能を読み込めませんでした。"); return; }
+        this.savingChart = true; button.disabled = true; button.textContent = "SAVING...";
+        let stage;
+        try {
+            this.drawLinks();
+            const w = root.offsetWidth, h = root.offsetHeight;
+            stage = document.createElement("div");
+            Object.assign(stage.style,{position:"fixed",left:"-100000px",top:"0",width:`${w}px`,background:"#100b10",color:"#ff999f",pointerEvents:"none"});
+            const heading = document.createElement("div");
+            heading.textContent = "A.R.C.S. // DOMINION MODE — TOURNAMENT CHART";
+            Object.assign(heading.style,{padding:"20px 24px",fontSize:"22px",fontWeight:"bold",color:"#ff626c"});
+            const copy = root.cloneNode(true);
+            Object.assign(copy.style,{position:"relative",left:"0",top:"0",transform:"none",width:`${w}px`,height:`${h}px`,minWidth:"0"});
+            stage.append(heading,copy); document.body.append(stage);
+            const height = stage.offsetHeight;
+            const scale = Math.min(2, 16384/w, 16384/height, Math.sqrt(32000000/(w*height)));
+            const canvas = await html2canvas(stage,{backgroundColor:"#100b10",scale,width:w,height,windowWidth:window.innerWidth,windowHeight:window.innerHeight});
+            const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+            if (!blob) throw new Error("PNG encoding failed");
+            const url = URL.createObjectURL(blob), a = document.createElement("a");
+            a.href=url; a.download=`ARCS_DOMINION_${new Date().toISOString().replace(/[:.]/g,"-")}.png`; a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),30000);
+            Terminal.system("TOURNAMENT CHART PNG SAVED");
+        } catch(error) { console.error(error); alert("トーナメント表の画像保存に失敗しました。"); }
+        finally { stage?.remove(); this.savingChart=false; button.textContent="SAVE PNG"; this.fitChart(); }
     },
     scheduleLinks() {
         if (!this.el("domBracket").open || this.linkFrame) return;
         this.linkFrame = requestAnimationFrame(() => {
-            this.linkFrame = 0; this.drawLinks();
+            this.linkFrame = 0; this.fitChart(); this.drawLinks();
         });
     },
     close() { this.el("domBracket").close(); },
@@ -248,7 +287,7 @@ window.Dominion = {
         };
         m.visualPhase = 0;
         status.textContent = "ADVANCEMENT IN PROGRESS";
-        this.open(); m.row.scrollIntoView({block:"nearest",inline:"nearest"});
+        this.open();
         if (!reduced) await this.delay(200);
         m.cards.forEach((el,j)=>el.classList.add((m.merged || m.pair[j]===winner || (winner.wild && m.pair[j].wild))?"winner":"loser"));
         m.row.classList.remove("current");
