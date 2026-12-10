@@ -2599,3 +2599,33 @@ body.is-dragging-file::after{
 @media(max-width:480px) {
     #candidateListDialog #candidateListClose, #candidateListDialog #candidateListReset { padding:8px 12px; font-size:11px; }
 }
+
+/* ENTRY CONTROL v4.2.0 */
+#candidateListDialog { width:min(1500px,96vw); max-width:96vw; }
+#candidateListDialog [hidden] { display:none !important; }
+#candidateListDialog .candidate-tools { margin-top:10px; }
+#candidateListDialog .candidate-item { grid-template-columns:minmax(0,1fr) auto; cursor:default; gap:5px; }
+#candidateListDialog .candidate-label { display:grid; grid-template-columns:20px 24px minmax(0,1fr); align-items:center; gap:6px; cursor:pointer; }
+#candidateListDialog .candidate-prob-controls { grid-column:1/-1; display:flex; align-items:center; gap:7px; font-size:11px; color:var(--primary); }
+#candidateListDialog .candidate-prob { margin-left:auto; font-size:15px; }
+#candidateListDialog .candidate-bar { grid-column:1/-1; height:4px; background:var(--panel-border); border-radius:4px; overflow:hidden; }
+#candidateListDialog .candidate-fill { height:100%; background:var(--primary); }
+#candidateListDialog button { appearance:none; border:1px solid var(--primary); border-radius:5px; background:var(--panel-dark); color:var(--primary); font:inherit; font-size:12px; padding:7px 10px; cursor:pointer; }
+#candidateListDialog button:disabled { opacity:.35; cursor:not-allowed; }
+#candidateListDialog .candidate-delete { color:#ff6575; border-color:#ff6575; }
+#candidateListDialog input:not([type=checkbox]):not([type=range]) { background:var(--panel-dark); color:var(--text); border:1px solid var(--panel-border-strong); border-radius:5px; padding:10px; min-width:0; flex:1; font:inherit; }
+#candidateListDialog.editing #candidateEdit, #candidateListDialog.editing #candidateProtection { color:#e9c675; }
+#candidateListDialog.editing #candidateEdit { border-color:#e9c675; background:#49391c; }
+#candidateProtection { font-size:11px; color:var(--sub); }
+#candidateListDialog .candidate-title { overflow-wrap:anywhere; }
+@media(max-width:600px) { #candidateListItems { grid-template-columns:1fr; } }
+
+/* ENTRY CONTROL v4.2.1 — weight slider (1–10) */
+#candidateListDialog .candidate-slider { grid-column:1/-1; appearance:none; -webkit-appearance:none; width:100%; min-width:0; height:18px; margin:0; padding:0; border:0; background:transparent; cursor:pointer; accent-color:var(--primary); }
+#candidateListDialog .candidate-slider::-webkit-slider-runnable-track { height:5px; border-radius:4px; background:linear-gradient(to right,var(--primary) 0%,var(--primary) var(--weight-progress,0%),var(--panel-border) var(--weight-progress,0%),var(--panel-border) 100%); }
+#candidateListDialog .candidate-slider::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:13px; height:13px; margin-top:-4px; border:1px solid var(--primary); border-radius:50%; background:var(--primary); }
+#candidateListDialog .candidate-slider::-moz-range-track { height:5px; border-radius:4px; background:var(--panel-border); }
+#candidateListDialog .candidate-slider::-moz-range-progress { height:5px; border-radius:4px; background:var(--primary); }
+#candidateListDialog .candidate-slider::-moz-range-thumb { width:13px; height:13px; border:1px solid var(--primary); border-radius:50%; background:var(--primary); }
+#candidateListDialog .candidate-slider:disabled { cursor:default; opacity:.8; }
+#candidateListDialog .candidate-slider:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }

@@ -113,7 +113,7 @@
     <section id="databasePanel">
 
         <h2>DATABASE</h2>
-        <button id="candidateListOpen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4 M11 6h10 M3 13l2 2 4-4 M11 13h10 M3 20l2 2 4-4 M11 20h10"/></svg><span>CHECK LIST</span></button>
+        <button id="candidateListOpen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4 M11 6h10 M3 13l2 2 4-4 M11 13h10 M3 20l2 2 4-4 M11 20h10"/></svg><span>ENTRY CONTROL</span></button>
 
         <div class="counter single-counter">
 
@@ -362,9 +362,11 @@
     
 <!-- JS : Core -->
 <dialog id="candidateListDialog" aria-labelledby="candidateListTitle">
-  <div class="candidate-head"><h2 id="candidateListTitle" tabindex="-1">CHECK LIST</h2><button id="candidateListClose" type="button">CLOSE</button></div>
-  <p>登録候補の確認用です。チェックは抽選対象や確率に影響しません。</p>
+  <div class="candidate-head"><h2 id="candidateListTitle" tabindex="-1">ENTRY CONTROL</h2><button id="candidateListClose" type="button">CLOSE</button></div>
+  <p>登録候補の確認・管理画面です。チェックは抽選対象や確率に影響しません。</p>
   <div class="candidate-tools"><strong id="candidateListCount" aria-live="polite"></strong><button id="candidateListReset" type="button">CLEAR CHECKS</button></div>
+  <div class="candidate-tools"><button id="candidateEdit" type="button" aria-pressed="false">EDIT : OFF</button><strong id="candidateProtection">VIEW MODE — PROTECTED</strong><input id="candidateSearch" type="search" placeholder="候補名で検索" aria-label="候補名で検索"></div>
+  <div id="candidateAddTools" class="candidate-tools" hidden><input id="candidateAddInput" placeholder="新しい候補" aria-label="新しい候補"><button id="candidateAdd" type="button">ADD ENTRY</button><button id="candidateWeightsReset" type="button" hidden>RESET WEIGHTS</button></div>
   <div id="candidateListItems"></div>
 </dialog>
 <dialog id="domAbortDialog" aria-labelledby="domAbortTitle">
