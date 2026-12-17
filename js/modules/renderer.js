@@ -41,6 +41,7 @@ function render() {
     renderCounters();
     renderEntryCards();
     CandidateList.sync();
+    TournamentArchive.sync();
 }
 
 function renderCounters() {
@@ -60,7 +61,7 @@ function renderEntryCards() {
 function createEntryCard(entry, index) {
     const card = document.createElement("div");
 
-    card.className = `movieCard ${getStatusClass(entry.status)}`;
+    card.className = `movieCard ${getStatusClass(entry.status)}${TournamentArchive.excluded(entry)?" archive-excluded":""}`;
     card.dataset.id = entry.id;
 
     card.innerHTML = `

@@ -13,7 +13,8 @@
 
 
 function randomEntry() {
-    return App.entries[randomIndex()];
+    const pool=TournamentArchive.pool();
+    return pool[Math.floor(Math.random()*pool.length)];
 }
 
 function randomIndex() {

@@ -27,6 +27,12 @@ var Engine = {
         }
 
         if (Dominion.active && App.entries.length < 2) { Terminal.warn("DOMINION requires at least two entries."); return; }
+        if (!Dominion.active && !TournamentArchive.pool().length) {
+            Terminal.warn("DRAW SCOPE IS EMPTY — CLEAR OR CHANGE FILTER");
+            setSystemMessage("NO ELIGIBLE ENTRIES");
+            Sound.play("error");
+            return;
+        }
         Dominion.clear();
         App.selectedEntry = null; App.selectedIndex = -1;
         App.isRunning = true;
@@ -48,8 +54,18 @@ var Engine = {
             await Scene.boot(); await Dominion.waitConfirmation();
             await Scene.auth(); await Dominion.waitConfirmation();
             await Scene.database(); await Dominion.waitConfirmation();
-            if (Dominion.active) await Dominion.run();
-            else await Scene.scan();
+            if (Dominion.active) {
+                const outcome=await Dominion.run();
+                if(outcome?.transferMode){
+                    await Dominion.waitConfirmation();
+                    Sound.stopAll();
+                    App.isRunning=false;
+                    // Reuse the ordinary mode activation/reset path; the
+                    // existing candidates and weights are retained.
+                    if(!Queen.activateMode(outcome.transferMode))throw new Error("MODE TRANSFER FAILED");
+                    return; // No stale DOMINION result or automatic redraw.
+                }
+            } else await Scene.scan();
             await Dominion.waitConfirmation();
             Dominion.syncAbort(false);
             await Scene.lock();

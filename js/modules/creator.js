@@ -20,9 +20,11 @@ function updateCreatorCard(entry, idText, confidence) {
     if (!DOM.creatorPanel) return;
 
     DOM.creatorResultTitle.textContent = entry.title;
-    Emblems.decorate(document.getElementById("creatorMode"), Queen.resultMode.split(" ")[0].toLowerCase(), Queen.resultMode);
-    DOM.creatorCard.classList.toggle("queen-result", Queen.resultMode === "QUEEN MODE" || (Queen.resultMode === "DOMINION MODE" && Dominion.authority));
-    DOM.creatorCard.classList.toggle("dominion-result", Queen.resultMode === "DOMINION MODE" && !Dominion.authority);
+    const wildResult=Queen.resultMode==="DOMINION MODE"&&Dominion.authority;
+    Emblems.decorate(document.getElementById("creatorMode"),Queen.resultMode.split(" ")[0].toLowerCase(),wildResult?"DOMINION MODE / WILD CARD":Queen.resultMode);
+    DOM.creatorCard.classList.toggle("queen-result",Queen.resultMode==="QUEEN MODE");
+    DOM.creatorCard.classList.toggle("dominion-result",Queen.resultMode==="DOMINION MODE"&&!wildResult);
+    DOM.creatorCard.classList.toggle("wild-result",wildResult);
 
     fitResultTitle(DOM.creatorResultTitle, {
         maxSize: 56,

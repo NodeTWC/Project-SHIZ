@@ -14,7 +14,120 @@ window.Dominion = {
         return pairs;
     },
     wild(count = 1) { count = Math.min(count, WILD_CARD_MAX_STACK); return {wild:true, count, title:count > 1 ? `WILD CARD ×${count}` : "WILD CARD"}; },
-    pick(pair, random = Math.random) { return pair[random() < 0.5 ? 0 : 1]; },
+    probability(pair) {
+        if (!!pair[0].wild === !!pair[1].wild) return 0.5;
+        const wild = pair.find(e => e.wild);
+        const chance = (50 + 10 * (Math.max(1, Math.min(3, wild.count || 1)) - 1)) / 100;
+        return pair[0].wild ? chance : 1 - chance;
+    },
+    pick(pair, random = Math.random) { return pair[random() < this.probability(pair) ? 0 : 1]; },
+    recordFinalLoss(pair, winner) {
+        const wild = pair.find(e => e.wild);
+        if (wild && !winner.wild) this.pendingReserve = Math.max(0, (wild.count || 1) - 1);
+    },
+    reserve: 0,
+    clampReserve(n) { return Math.max(0, Math.min(RESERVE_STACK_MAX, Math.trunc(Number(n)||0))); },
+    saveReserve(n, reason) {
+        this.reserve=this.clampReserve(n);
+        try { localStorage.setItem("arcs_reserve_v1",String(this.reserve)); } catch(e) { Terminal.warn("RESERVE STORAGE UNAVAILABLE"); }
+        Terminal.system(`${reason} — RESERVE ${this.reserve}/${RESERVE_STACK_MAX}`); this.syncReserve();
+    },
+    syncReserve() {
+        const box=this.el("domReserve"); box.hidden=!this.active;
+        this.el("domReserveCount").textContent=`${this.reserve} / ${RESERVE_STACK_MAX}`;
+        this.el("domReserveMinus").disabled=App.isRunning||!this.reserve;
+        this.el("domReservePlus").disabled=App.isRunning||this.reserve>=RESERVE_STACK_MAX;
+    },
+    // The challenge is an independent, single 50/50 draw, regardless of
+    // the number of stacks spent. Ordinary Wild Card match odds are unchanged.
+    resolveReserveChallenge(count, random = Math.random) {
+        if(!Number.isInteger(count)||count<1||count>Math.min(RESERVE_CHALLENGE_MAX,this.reserve))throw new Error("INVALID RESERVE CHALLENGE");
+        this.saveReserve(this.reserve-count,"RESERVE CHALLENGE — STACK SPENT");
+        return {count,won:random()<0.5};
+    },
+    async challengeChampion(champion) {
+        if(champion.wild||!this.reserve)return {count:0,won:false,attempts:0,spent:0};
+        this.checkAbort();
+        const dialog=this.el("domReserveDialog"), target=this.el("domReserveChampion"),
+            wild=this.el("domReserveWild"), status=this.el("domReserveStatus"), balance=this.el("domReserveBalance"),
+            actions=this.el("domReserveActions"), one=this.el("domReserveOne"), two=this.el("domReserveTwo"),
+            skip=this.el("domReserveSkip"), proceed=this.el("domReserveProceed"), title=this.el("domReserveTitle");
+        let attempts=0, spent=0, last={count:0,won:false};
+        const summary=()=>({count:last.count,won:last.won,attempts,spent});
+        const updateBalance=()=>{balance.textContent=`RESERVE STACK : ${this.reserve} / ${RESERVE_STACK_MAX} / ATTEMPTS : ${attempts}`;};
+        title.textContent="RESERVE CHALLENGE";
+        target.textContent=champion.title; wild.textContent="WILD CARD";
+        actions.hidden=true;proceed.hidden=true;
+        dialog.showModal();
+        try {
+            // Each defeat leads to a fresh, optional decision against the same champion.
+            // No stack is charged until the operator chooses another challenge.
+            while(this.reserve>0){
+                this.checkAbort();
+                const available=this.reserve, retry=attempts>0;
+                dialog.dataset.phase=retry?"retry":"decision";
+                title.textContent=retry?"CHAMPION DEFENDED":"RESERVE CHALLENGE";
+                status.textContent=retry?"WILD CARD敗北。残りのスタックで再戦しますか？":"優勝作品に挑戦しますか？";
+                if(!retry)wild.textContent="WILD CARD";
+                updateBalance();
+                const actionLabel=retry?"RECHALLENGE":"CHALLENGE";
+                one.innerHTML=`${actionLabel} ×1<span>1スタック消費 / 1作品</span>`;
+                two.innerHTML=`${actionLabel} ×2<span>2スタック消費 / 2作品</span>`;
+                skip.innerHTML=retry?"KEEP CHAMPION<span>再戦せず残りのスタックを温存</span>":"KEEP CHAMPION<span>挑戦せずスタックを温存</span>";
+                one.disabled=false;two.disabled=available<2;two.hidden=available<2;skip.disabled=false;
+                actions.hidden=false;proceed.hidden=true;proceed.disabled=false;
+                skip.focus();
+                const count=await new Promise((resolve,reject)=>{
+                    let settled=false;
+                    this.abortWait=reject;
+                    const finish=n=>{
+                        if(settled||this.abortRequested||n>available)return;
+                        settled=true;one.disabled=two.disabled=skip.disabled=true;
+                        dialog.oncancel=e=>e.preventDefault();
+                        this.abortWait=null;resolve(n);
+                    };
+                    one.onclick=()=>finish(1);two.onclick=()=>finish(2);skip.onclick=()=>finish(0);
+                    dialog.oncancel=e=>{e.preventDefault();finish(0);};
+                });
+                this.checkAbort();
+                if(!count){
+                    Terminal.system(retry?"RESERVE RECHALLENGE DECLINED — CHAMPION CONFIRMED":"RESERVE CHALLENGE DECLINED — CHAMPION CONFIRMED");
+                    return summary();
+                }
+                // Exactly one independent 50/50 draw per paid attempt.
+                last=this.resolveReserveChallenge(count);attempts++;spent+=count;
+                actions.hidden=true;dialog.dataset.phase="battle";title.textContent=`RESERVE CHALLENGE // ${attempts}`;
+                wild.textContent=`WILD CARD ×${count}`;
+                status.textContent=`STACK −${count} / TARGET ACQUISITION...`;
+                updateBalance();
+                this.el("domBracketStatus").textContent=`RESERVE CHALLENGE ${attempts} — 50% / 50%`;
+                Terminal.ai(`RESERVE CHALLENGE ${attempts} : ${champion.title} VS WILD CARD ×${count} (50:50)`);
+                Sound.play("scan_loop");
+                try { await this.delay(1400); } finally { Sound.stop("scan_loop"); }
+                this.checkAbort();
+                dialog.dataset.phase=last.won?"wild-win":"champion-win";
+                title.textContent=last.won?"WILD CARD WINS":"CHAMPION DEFENDED";
+                Terminal.result(last.won?`RESERVE CHALLENGE WON — ${count} SELECTION(S)`:`CHAMPION DEFENDED : ${champion.title}`);
+                Sound.play("lock");
+                if(!last.won&&this.reserve>0)continue;
+                // Victory ends the challenge series; remaining stacks are banked.
+                // A defeat with zero reserves also ends the series.
+                status.textContent=last.won?`${count}作品の選定権を獲得。残りのスタックは温存されます。`:"優勝作品の勝利。スタックを使い切りました。";
+                proceed.textContent=last.won?"SELECT ENTRIES":"VIEW RESULT";
+                proceed.hidden=false;proceed.disabled=false;proceed.focus();
+                await new Promise((resolve,reject)=>{
+                    this.abortWait=reject;
+                    proceed.onclick=()=>{if(proceed.disabled||this.abortRequested)return;proceed.disabled=true;this.abortWait=null;resolve();};
+                });
+                this.checkAbort();
+                return summary();
+            }
+            return summary();
+        } finally {
+            dialog.oncancel=null;one.onclick=null;two.onclick=null;skip.onclick=null;proceed.onclick=null;
+            this.abortWait=null;dialog.close();delete dialog.dataset.phase;
+        }
+    },
     running: false, paused: false,
     rounds: [], pending: null, advancing: false, gate: null,
     abortRequested: false, confirming: false, abortWait: null,
@@ -80,6 +193,14 @@ window.Dominion = {
     },
     el(id) { return document.getElementById(id); },
     bind() {
+        try {
+            const stored=localStorage.getItem("arcs_reserve_v1");
+            this.reserve=this.clampReserve(stored);
+            // Migrate older 4/5-stack balances to the new 3-stack cap.
+            if(stored!==null&&stored!==String(this.reserve))localStorage.setItem("arcs_reserve_v1",String(this.reserve));
+        } catch(e) {}
+        this.el("domReserveMinus").onclick=()=>{if(!App.isRunning&&this.reserve>0)this.saveReserve(this.reserve-1,"MANUAL ADJUSTMENT");};
+        this.el("domReservePlus").onclick=()=>{if(!App.isRunning&&this.reserve<RESERVE_STACK_MAX)this.saveReserve(this.reserve+1,"MANUAL ADJUSTMENT");};
         for (const id of ["domAbort", "domChartAbort"]) this.el(id).onclick = () => this.requestAbort();
         this.el("domAbortYes").onclick = () => this.answerAbort(true);
         this.el("domAbortNo").onclick = () => this.answerAbort(false);
@@ -102,6 +223,7 @@ window.Dominion = {
         document.fonts?.ready.then(() => this.scheduleLinks());
     },
     sync() {
+        this.syncReserve();
         this.syncAuto();
         this.el("bracketToggle").hidden = !this.active;
         this.el("domProgressLabel").hidden = !this.active;
@@ -110,6 +232,8 @@ window.Dominion = {
     clear() {
         this.abortRequested = false; this.confirming = false; this.abortWait = null; this.syncAbort(false);
         this.el("domAbortDialog").close();
+        this.el("domReserveDialog").close();
+        this.challengeSummary="";
         this.selectedTargets=[]; this.running = false; this.paused = false; this.syncAuto();
         this.hideMatch();
         if (this.gate) clearTimeout(this.gate.timer);
@@ -139,23 +263,30 @@ window.Dominion = {
         root.style.transform = `translate(${(viewport.clientWidth-w*scale)/2}px, ${(viewport.clientHeight-h*scale)/2}px) scale(${scale})`;
         this.el("domSaveChart").disabled = !root.querySelector(".dom-column") || !!this.savingChart;
     },
-    async saveChart() {
-        const root = this.el("dominionRounds"), button = this.el("domSaveChart");
-        if (this.savingChart || !root.querySelector(".dom-column")) return;
+    async saveChart(archive = false) {
+        const root = this.el(archive?"domArchiveRounds":"dominionRounds"), button = this.el(archive?"domArchiveSave":"domSaveChart");
+        if (this.savingChart || !root?.querySelector(".dom-column")) return;
         if (typeof html2canvas === "undefined") { alert("画像保存機能を読み込めませんでした。"); return; }
         this.savingChart = true; button.disabled = true; button.textContent = "SAVING...";
         let stage;
         try {
-            this.drawLinks();
+            if(!archive)this.drawLinks();
             const w = root.offsetWidth, h = root.offsetHeight;
             stage = document.createElement("div");
             Object.assign(stage.style,{position:"fixed",left:"-100000px",top:"0",width:`${w}px`,background:"#100b10",color:"#ff999f",pointerEvents:"none"});
             const heading = document.createElement("div");
-            heading.textContent = "A.R.C.S. // DOMINION MODE — TOURNAMENT CHART";
+            heading.textContent = "A.R.C.S. // DOMINION MODE — "+(archive?"TOURNAMENT ARCHIVE":"TOURNAMENT CHART");
             Object.assign(heading.style,{padding:"20px 24px",fontSize:"22px",fontWeight:"bold",color:"#ff626c"});
             const copy = root.cloneNode(true);
             Object.assign(copy.style,{position:"relative",left:"0",top:"0",transform:"none",width:`${w}px`,height:`${h}px`,minWidth:"0"});
-            stage.append(heading,copy); document.body.append(stage);
+            stage.append(heading);
+            if(archive || this.challengeSummary){
+                const summary=document.createElement("div");
+                summary.textContent=archive?TournamentArchive.status:this.el("domBracketStatus").textContent;
+                Object.assign(summary.style,{padding:"0 24px 12px",fontSize:"16px",color:"#B7BEC5",overflowWrap:"anywhere"});
+                stage.append(summary);
+            }
+            stage.append(copy); document.body.append(stage);
             const height = stage.offsetHeight;
             const scale = Math.min(2, 16384/w, 16384/height, Math.sqrt(32000000/(w*height)));
             const canvas = await html2canvas(stage,{backgroundColor:"#100b10",scale,width:w,height,windowWidth:window.innerWidth,windowHeight:window.innerHeight});
@@ -166,7 +297,7 @@ window.Dominion = {
             setTimeout(()=>URL.revokeObjectURL(url),30000);
             Terminal.system("TOURNAMENT CHART PNG SAVED");
         } catch(error) { console.error(error); alert("トーナメント表の画像保存に失敗しました。"); }
-        finally { stage?.remove(); this.savingChart=false; button.textContent="SAVE PNG"; this.fitChart(); }
+        finally { stage?.remove(); this.savingChart=false; button.textContent="SAVE PNG"; if(archive){button.disabled=false;}else this.fitChart(); }
     },
     scheduleLinks() {
         if (!this.el("domBracket").open || this.linkFrame) return;
@@ -201,46 +332,46 @@ window.Dominion = {
     },
     prepareChart(count) {
         const root = this.el("dominionRounds");
+        root.querySelectorAll(".dom-column,.dom-mirror-label").forEach(e=>e.remove()); this.el("domLinks").replaceChildren();
         this.routes=[]; this.orders=[]; this.pathCache=new Map();
-        let weights=Array(count).fill(1);
-        for (let r=1; count>1; r++) {
-            const odd = count % 2;
+        let weights=Array(count).fill(1); const plan=[];
+        for(let r=1;weights.length>1;r++){
             const order=weights.map((_,i)=>i);
             if(r>1){
-                order.sort((a,b)=>weights[b]-weights[a] || a-b);
-                const lone=odd?order.shift():null, arranged=[];
-                while(order.length) arranged.push(order.shift(),order.pop());
-                if(lone!==null) arranged.push(lone);
-                order.push(...arranged);
-                this.routes[r-2]=[];
-                order.forEach((old,slot)=>this.routes[r-2][old]=slot);
+                order.sort((a,b)=>weights[b]-weights[a]||a-b);
+                const lone=order.length%2?order.shift():null, arranged=[];
+                while(order.length)arranged.push(order.shift(),order.pop());
+                if(lone!==null)arranged.push(lone);order.push(...arranged);
             }
+            if(r>1){this.routes[r-2]=[];order.forEach((old,slot)=>{this.routes[r-2][old]=slot;});}
             this.orders[r-1]=order;
-            const ordered=order.map(i=>weights[i]); if(odd)ordered.push(1);
+            const ordered=order.map(i=>weights[i]);
+            const slots=order.map(()=>null);
+            if(ordered.length%2){ordered.push(1);slots.push(this.wild());}
             weights=Array.from({length:ordered.length/2},(_,i)=>ordered[2*i]+ordered[2*i+1]);
-            count=Math.ceil(count/2);
-            const slots = Array.from({length:count},()=>[null,null]);
-            if (odd) slots[count-1][1] = {wild:true, title:"WILD CARD"};
-            this.buildColumn(slots,r,true);
+            plan.push(Array.from({length:weights.length},(_,i)=>slots.slice(i*2,i*2+2)));
         }
+        this.totalRounds=plan.length;
+        plan.forEach((slots,i)=>this.buildColumn(slots,i+1,true));
+        // Lay out the completed mirrored tree once.
+        this.layoutChart();
     },
     buildColumn(pairs, round, placeholder=false) {
         const column = document.createElement("div"); column.className = "dom-column";
-        const h = document.createElement("h3"); h.textContent = pairs.length === 1 ? "GRAND FINAL" : `ROUND ${String(round).padStart(2,"0")}`; column.append(h);
+        const h = document.createElement("h3"); h.textContent = round === this.totalRounds ? "GRAND FINAL" : `ROUND ${String(round).padStart(2,"0")}`; column.append(h);
         const matches = pairs.map((pair,i) => {
             const row = document.createElement("div"); row.className = "dom-bracket-match";
             const label = document.createElement("small"); label.textContent = `MATCH ${i+1}`;
             const cards = pair.map(e => this.node(e)); const out = this.node(null); out.classList.add("dom-output");
             row.append(label,cards[0],cards[1],out); column.append(row); return {pair,row,cards,out,winner:null};
         });
-        if(pairs.length===1) { const label=document.createElement("span"); label.className="dom-champion-label"; label.textContent="CHAMPION"; matches[0].row.append(label); }
+        if(round===this.totalRounds) { const label=document.createElement("span"); label.className="dom-champion-label"; label.textContent="CHAMPION"; matches[0].row.append(label); }
         column.style.setProperty("--match-count", pairs.length);
         column.dataset.round=round;
         const root=this.el("dominionRounds");
         const old=root.querySelector(`.dom-column[data-round="${round}"]`);
         if(old) old.replaceWith(column); else root.append(column);
         if(!placeholder) this.rounds.push(matches);
-        this.layoutChart();
         return matches;
     },
     makeRound(pairs, round) {
@@ -256,13 +387,15 @@ window.Dominion = {
         const root=this.el("dominionRounds"), cols=[...root.querySelectorAll(".dom-column")];
         if (!cols.length) return;
         const rows=cols.map(c=>[...c.querySelectorAll(".dom-bracket-match")]);
-        const depth=rows.length, pitch=48, cardW=126, step=150, finalGap=158, center=(depth-1)*step+finalGap+cardW/2+12;
+        const depth=rows.length, pitch=48, cardW=126, step=150, finalGap=158;
+        const treeDepth=depth;
+        const center=(treeDepth-1)*step+finalGap+cardW/2+12;
         const placements=[], counters=[0,0];
         const source=(r,slot)=>this.routes[r-1]?.indexOf(slot) ?? -1;
         const walk=(r,i,side)=>{
             const cards=[...rows[r][i].querySelectorAll(".dom-entry")];
             const ys=[0,1].map(j=>{const prev=source(r,i*2+j);return r>0&&prev>=0?walk(r-1,prev,side):counters[side]++*pitch;});
-            const x=center+(side===0?-1:1)*(finalGap+(depth-1-r)*step);
+            const x=center+(side===0?-1:1)*(finalGap+(treeDepth-1-r)*step);
             cards.slice(0,2).forEach((c,j)=>placements.push({c,side,x,y:ys[j]}));
             cards[2].style.display="none";
             return (ys[0]+ys[1])/2;
@@ -273,19 +406,19 @@ window.Dominion = {
             const y=depth>1&&prev>=0?walk(depth-2,prev,side):counters[side]++*pitch;
             placements.push({c:fc[side],side,x:center+(side===0?-finalGap:finalGap),y});
         }
-        const max=Math.max(...counters,1), height=max*pitch+56;
+        const max=Math.max(...counters,1), treeHeight=max*pitch+56, height=treeHeight;
         root.querySelectorAll(".dom-mirror-label").forEach(e=>e.remove());
         const label=(text,x)=>{const e=document.createElement("div");e.className="dom-mirror-label";e.textContent=text;e.style.left=`${x}px`;root.append(e);};
-        for(let r=0;r<depth-1;r++)for(const side of [-1,1])label(`ROUND ${String(r+1).padStart(2,"0")}`,center+side*(finalGap+(depth-1-r)*step));
+        for(let r=0;r<treeDepth-1;r++)for(const side of [-1,1])label(`ROUND ${String(r+1).padStart(2,"0")}`,center+side*(finalGap+(treeDepth-1-r)*step));
         label("GRAND FINAL",center);
-        // Keep the existing tree and routes; compact only newly injected wild slots.
+        // Keep the existing tree and routes; compact natural Wild Card slots.
         const byCard=new Map();
         for(const p of placements){
-            p.top=fc.includes(p.c)?height/2-19:(counters[p.side]>1 ? 32+p.y*(height-82)/((counters[p.side]-1)*pitch) : height/2-19);
+            p.top=fc.includes(p.c)?height/2-19:(counters[p.side]>1 ? 32+p.y*(treeHeight-82)/((counters[p.side]-1)*pitch) : treeHeight/2-19);
             byCard.set(p.c,p);
         }
         const clearance=48; // 38px card plus 10px separation
-        for(let r=1;r<depth-1;r++){
+        for(let r=1;r<treeDepth-1;r++){
             rows[r].forEach((row,i)=>{
                 const cards=[...row.querySelectorAll(".dom-entry")];
                 for(let j=0;j<2;j++){
@@ -297,7 +430,7 @@ window.Dominion = {
                     const peers=placements.filter(q=>q!==p&&q.x===p.x);
                     const above=peers.filter(q=>q.top<p.top).map(q=>q.top+clearance);
                     const below=peers.filter(q=>q.top>p.top).map(q=>q.top-clearance);
-                    const lo=Math.max(32,...above), hi=Math.min(height-50,...below);
+                    const lo=Math.max(32,...above), hi=Math.min(treeHeight-50,...below);
                     const desired=mate.top+(p.top>=mate.top?clearance:-clearance);
                     if(lo<=hi) p.top=Math.max(lo,Math.min(hi,desired));
                 }
@@ -333,12 +466,10 @@ window.Dominion = {
         const columns = [...root.querySelectorAll(".dom-column")];
         columns.forEach((column,r) => {
             const rows = [...column.querySelectorAll(".dom-bracket-match")];
-            const next = columns[r+1];
-            const nextRows = next ? [...next.querySelectorAll(".dom-bracket-match")] : [];
             rows.forEach((row,i) => {
                 const cards = row.querySelectorAll(".dom-entry");
                 const m = this.rounds[r]?.[i];
-                const cls = m?.winner ? (m.winner.wild ? "lit gold" : "lit") : "";
+                const cls = m?.winner ? (m.winner.wild ? "lit wild-path" : "lit") : "";
                 const phase = m?.visualPhase ?? 0;
                 const progress = m?.visualProgress ?? 1;
                 const target=this.nextCard(r+1,i)||cards[2];
@@ -417,7 +548,7 @@ window.Dominion = {
                 const footer = document.createElement("div"); footer.className = "dom-victory-footer"; footer.textContent = final ? "CHAMPION CONFIRMED" : "ADVANCEMENT CONFIRMED";
                 target.append(footer);
             }
-            if (entries.length > 1) { const probability = document.createElement("div"); probability.className = "dom-match-probability"; probability.textContent = "50.00%"; target.append(probability); }
+            if (entries.length > 1) { const probability = document.createElement("div"); probability.className = "dom-match-probability"; probability.textContent = ((i === 0 ? this.probability(entries) : 1-this.probability(entries))*100).toFixed(0)+"%"; target.append(probability); }
             display.append(target);
         });
         display.hidden = false; document.body.classList.add("dom-display-active");
@@ -479,16 +610,14 @@ window.Dominion = {
                 let winner;
                 if(wilds.length===2) { m.merged=true; winner=this.wild(wilds.reduce((n,e)=>n+(e.count||1),0)); Terminal.system("AUTHORITY MERGED : "+winner.title); }
                 else if(wilds.length===1) {
-                    let fight=true;
-                    if(!final && previousWild.has(challenger)) { fight=await this.chartChoice(()=>this.decision(m.pair)); }
-                    winner=fight?this.pick(m.pair):challenger;
-                    if(!fight) Terminal.system("WILD CARD SURRENDER");
-                    if(winner===challenger) previousWild.add(challenger);
+                    winner=this.pick(m.pair);
+                    if(final)this.recordFinalLoss(m.pair,winner);
+                    Terminal.system(`STACK ADVANTAGE — ${Math.round(this.probability(m.pair)*100)}:${Math.round((1-this.probability(m.pair))*100)}`);
                 } else { winner=this.pick(m.pair); previousWild.delete(winner); }
                 m.winner=winner; survivors.push(winner); Terminal.result(`MATCH WINNER : ${winner.title}`);
             }
             await this.waitConfirmation();
-            for(const m of batch) { m.row.classList.remove("current"); m.cards.forEach((c,j)=>c.classList.add(m.merged||m.pair[j]===m.winner?"winner":"loser")); }
+            for(const m of batch) { m.row.classList.remove("current"); m.cards.forEach((c,j)=>c.classList.add(m.merged||m.pair[j]===m.winner||(m.winner.wild&&m.pair[j].wild)?"winner":"loser")); }
             const reveal=(c,w)=>{if(c){c.textContent=w.title;c.title=w.title;c.classList.add("winner");c.classList.toggle("wild",!!w.wild);}};
             const travel=async(phase,duration)=>{
                 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -510,12 +639,15 @@ window.Dominion = {
         this.checkAbort();
         this.running = true; this.paused = false; this.syncAuto();
         const originals = App.entries.slice();
-        let survivors = originals.slice(), round = 0;
+        let survivors = this.shuffle(originals), round = 0;
+        this.pendingReserve=0; this.challengeSummary="";
         const previousWild = new Set();
         this.prepareChart(originals.length);
         this.el("dominionPanel").hidden = false; document.body.classList.add("dom-match-active");
-        while (survivors.length > 1) {
-            round++; if(round>1)survivors=this.orders[round-1].map(i=>survivors[i]); const pairs = this.pairs(survivors, Math.random, round === 1); const final = pairs.length === 1;
+        while (round<this.totalRounds) {
+            round++;
+            survivors=this.orders[round-1].map(i=>survivors[i]);
+            const pairs=this.pairs(survivors,Math.random,false);const final=round===this.totalRounds;
             if (survivors.length % 2) Terminal.system("WILD CARD INSERTED");
             const matches = this.makeRound(pairs,round); survivors = [];
             for (const [i,m] of matches.entries()) {
@@ -539,10 +671,8 @@ window.Dominion = {
                     }
                     this.status("AUTHORITY MERGED"); Terminal.system("AUTHORITY MERGED : "+winner.title); await this.delay(900);
                 } else if (wilds.length===1) {
-                    const fight=final || !previousWild.has(challenger) || await this.decision();
-                    if (!fight) { winner=challenger; Terminal.system("WILD CARD SURRENDER"); }
-                    else { winner=await this.battle(m.pair); }
-                    if (winner===challenger) previousWild.add(challenger);
+                    winner=await this.battle(m.pair);
+                    if(final)this.recordFinalLoss(m.pair,winner);
                 } else {
                     winner=await this.battle(m.pair); previousWild.delete(winner);
                 }
@@ -550,37 +680,77 @@ window.Dominion = {
                 this.status(final ? "GRAND CHAMPION" : "MATCH WINNER"); this.showMatch([winner], final);
                 Terminal.result(`MATCH WINNER : ${winner.title}`); await this.delay(final ? 3500 : 2500);
                 await this.animateAdvancement(m, round, i, final);
-                await this.waitButton("domNext",final?"VIEW RESULT":"NEXT MATCH",3000);
+                await this.waitButton("domNext",final?(!winner.wild&&(this.reserve||this.pendingReserve)?"FINAL CHALLENGE":"VIEW RESULT"):"NEXT MATCH",3000);
             }
         }
+        const tournamentChampion=survivors[0];
+        // Capture the completed bracket before reset, reward selection or mode transfer.
+        TournamentArchive.capture(this.rounds,tournamentChampion);
         const keepChart=this.fastBatch; if(!keepChart)this.close(); this.hideMatch();
         document.body.classList.remove("dom-match-active"); this.el("dominionPanel").hidden=true;
         this.running = false; this.paused = false; this.syncAuto();
         let winner = survivors[0];
-        if (winner.wild) {
+        let rewardCount=winner.wild?winner.count||1:0;
+        // Recover a natural Wild Card's unused final stack first. It may be
+        // saved or used immediately against the completed ordinary champion.
+        if(this.pendingReserve&&!winner.wild){
+            this.saveReserve(this.reserve+this.pendingReserve,"FINAL LOSS — RESERVE RECOVERY");
+            this.pendingReserve=0;
+        }
+        if(!winner.wild&&this.reserve){
+            const challenge=await this.challengeChampion(winner);
+            if(challenge.attempts){
+                const details=`${challenge.attempts} ATTEMPT(S) / STACK −${challenge.spent}`;
+                this.challengeSummary=challenge.won?`RESERVE CHALLENGE — WILD CARD ×${challenge.count} WON / ${details}`:`RESERVE CHALLENGE — CHAMPION DEFENDED / ${details}`;
+                this.el("domBracketStatus").textContent=this.challengeSummary;
+                if(challenge.won)rewardCount=challenge.count;
+            }
+        }
+        if(rewardCount){
+            const rewardLimit=Math.min(rewardCount,WILD_CARD_MAX_SELECTION,originals.length);
+            // A Wild Card win no longer clears any unspent reserve.
             this.authority = true; document.body.classList.add("dominion-authority");
             this.el("dominionPanel").hidden=false;
             this.status("AUTHORITY TRANSFERRED"); Terminal.system("WILD CARD WINS — AUTHORITY TRANSFERRED");
-            const chosen = await (keepChart?this.chartChoice(()=>this.choose(originals,winner.count||1)):this.choose(originals,winner.count||1));
+            const chooseReward=()=>this.choose(originals,rewardCount,{allowTransfer:!!tournamentChampion.wild});
+            const chosen=await (keepChart?this.chartChoice(chooseReward):chooseReward());
+            if(chosen?.transferMode){
+                // Only a naturally earned Wild Card champion may bank its full
+                // stack and transfer the unresolved decision to another mode.
+                if(!tournamentChampion.wild||!["justice","queen"].includes(chosen.transferMode))throw new Error("INVALID MODE TRANSFER");
+                const before=this.reserve;
+                this.saveReserve(before+(tournamentChampion.count||1),"WILD CARD — MODE TRANSFER");
+                Terminal.result(`MODE TRANSFER : ${chosen.transferMode.toUpperCase()} MODE / RESERVE +${this.reserve-before}`);
+                this.el("dominionPanel").hidden=true;
+                this.el("domNext").hidden=true;
+                this.fastBatch=false;this.el("domClose").disabled=false;this.close();
+                TournamentArchive.setStatus(`CHAMPION : ${tournamentChampion.title} / TRANSFERRED TO ${chosen.transferMode.toUpperCase()} MODE`);
+                return {transferMode:chosen.transferMode};
+            }
+            if(rewardLimit>chosen.length)this.saveReserve(this.reserve+rewardLimit-chosen.length,"REWARD CONVERSION");
             winner = chosen[0]; this.selectedTargets=chosen; this.el("dominionPanel").hidden=true;
-            Terminal.result(`OPERATOR SELECTION : ${winner.title}`);
+            Terminal.result(`OPERATOR SELECTION : ${chosen.map(e=>e.title).join(" / ")}`);
         }
+        this.el("domBracketStatus").textContent=this.challengeSummary?
+            `CHAMPION : ${tournamentChampion.title} / ${this.challengeSummary} / RESULT : ${this.selectedTargets?.length?this.selectedTargets.map(e=>e.title).join(" / "):winner.title}`:
+            "TOURNAMENT COMPLETE — "+(this.selectedTargets?.length?this.selectedTargets.map(e=>e.title).join(" / "):winner.title);
+        TournamentArchive.setStatus(this.challengeSummary?this.el("domBracketStatus").textContent:
+            `CHAMPION : ${tournamentChampion.title}${tournamentChampion.wild?" / RESULT : "+this.selectedTargets.map(e=>e.title).join(" / "):""}`);
         if(keepChart){
-            this.el("domBracketStatus").textContent="TOURNAMENT COMPLETE — "+winner.title;
             const button=this.el("domNext");button.textContent="VIEW RESULT";button.hidden=false;
             await new Promise((resolve,reject)=>{this.abortWait=reject;button.onclick=()=>{if(this.confirming)return;this.abortWait=null;resolve();};});
             button.hidden=true;this.fastBatch=false;this.el("domClose").disabled=false;this.close();
         }
         App.selectedEntry = winner; App.selectedIndex = App.entries.indexOf(winner);
     },
-    choose(entries, count=1) {
+    choose(entries, count=1, {allowTransfer=false}={}) {
         this.checkAbort();
         const limit=Math.min(count,WILD_CARD_MAX_SELECTION,entries.length);
         const panel = this.el("dominionChoice"); panel.replaceChildren(); panel.hidden = false;
         const heading = document.createElement("h3"); heading.textContent = "WILD CARD WINS — 判断はあなたに委ねられた。";
         const hint = document.createElement("p"); hint.className = "dom-choice-hint"; hint.textContent = `SELECTED : 0 / ${limit}`;
         const list = document.createElement("div"); list.className = "dom-choice-list"; list.setAttribute("role", "group"); list.setAttribute("aria-label", "最終選定作品");
-        const button = document.createElement("button"); button.type = "button"; button.className = "dom-choice-confirm"; button.textContent = "CONFIRM SELECTION"; button.disabled = true;
+        const button = document.createElement("button"); button.type = "button"; button.className = "dom-choice-confirm"; button.textContent = "SELECT AN ENTRY"; button.disabled = true;
         const selected = new Set();
         const cards = entries.map((entry, i) => {
             const card = document.createElement("button"); card.type = "button"; card.className = "movieCard dom-choice-card"; card.setAttribute("aria-pressed", "false");
@@ -591,14 +761,64 @@ window.Dominion = {
             card.addEventListener("click", () => {
                 if(selected.has(entry)) selected.delete(entry); else if(selected.size<limit) selected.add(entry);
                 cards.forEach((c,j) => c.setAttribute("aria-pressed", String(selected.has(entries[j]))));
-                hint.textContent = `SELECTED : ${selected.size} / ${limit}`; button.disabled = !selected.size;
+                const remaining=limit-selected.size, conversion=Math.min(remaining,RESERVE_STACK_MAX-this.reserve);
+                hint.textContent = `SELECTED : ${selected.size} / ${limit}`+(selected.size&&remaining?(conversion?` — RESERVE CONVERSION +${conversion}`:" — RESERVE FULL (未使用の選定権は消滅)"):"");
+                button.disabled = !selected.size;
+                button.textContent = !selected.size?"SELECT AN ENTRY":!remaining?"CONFIRM ALL":conversion?`CONFIRM & STACK +${conversion}`:"CONFIRM 1 ENTRY";
             });
             return card;
         });
-        panel.append(heading, hint, list, button);
-        return new Promise((resolve,reject) => { this.abortWait=reject; button.addEventListener("click", () => {
-            if (!selected.size) return;
-            button.disabled = true; cards.forEach(c => c.disabled = true); panel.hidden = true; this.abortWait=null; resolve([...selected]);
-        }); });
+        panel.append(heading,hint,list,button);
+        const transferButtons=[];
+        let selectedMode=null;
+        const transfer=allowTransfer?document.createElement("div"):null;
+        if(transfer){
+            transfer.className="dom-choice-transfer";
+            const description=document.createElement("p");
+            const projected=this.clampReserve(this.reserve+count), addition=projected-this.reserve;
+            description.textContent=`別モードで決着 / RESERVE +${addition}（${projected} / ${RESERVE_STACK_MAX}）`;
+            const options=document.createElement("div");options.className="dom-transfer-options";
+            for(const mode of ["justice","queen"]){
+                if(mode==="queen"&&!window.FEATURES?.queen)continue;
+                const control=document.createElement("button");control.type="button";
+                control.className=`dom-transfer-button transfer-${mode}`;
+                control.dataset.transferMode=mode;
+                Emblems.decorate(control,mode,`${mode.toUpperCase()} MODE`);
+                options.append(control);transferButtons.push(control);
+            }
+            const confirmation=document.createElement("div");confirmation.className="dom-transfer-confirmation";confirmation.hidden=true;
+            const message=document.createElement("p");message.setAttribute("aria-live","polite");
+            const yes=document.createElement("button");yes.type="button";yes.className="dom-transfer-yes";yes.textContent="CONFIRM TRANSFER";
+            const back=document.createElement("button");back.type="button";back.className="dom-transfer-back";back.textContent="BACK";
+            confirmation.append(message,yes,back);transfer.append(description,options,confirmation);panel.append(transfer);
+            const cancelTransfer=()=>{
+                selectedMode=null;options.hidden=false;confirmation.hidden=true;button.disabled=!selected.size;
+                cards.forEach(c=>c.disabled=false);
+            };
+            for(const control of transferButtons)control.addEventListener("click",()=>{
+                selectedMode=control.dataset.transferMode;options.hidden=true;confirmation.hidden=false;button.disabled=true;
+                cards.forEach(c=>c.disabled=true);
+                message.textContent=`${selectedMode.toUpperCase()} MODEへ移行しますか？ 未確定の作品選択は破棄します。`;
+                back.focus();
+            });
+            back.addEventListener("click",cancelTransfer);
+            transferButtons.confirm=yes;transferButtons.back=back;
+        }
+        return new Promise((resolve,reject)=>{
+            let settled=false;
+            this.abortWait=reject;
+            const finish=value=>{
+                if(settled||this.confirming||this.abortRequested)return;
+                settled=true;button.disabled=true;cards.forEach(c=>c.disabled=true);
+                transferButtons.forEach(c=>c.disabled=true);
+                if(transferButtons.confirm)transferButtons.confirm.disabled=true;
+                if(transferButtons.back)transferButtons.back.disabled=true;
+                panel.hidden=true;this.abortWait=null;resolve(value);
+            };
+            button.addEventListener("click",()=>{if(selected.size&&!selectedMode)finish([...selected]);});
+            if(transferButtons.confirm)transferButtons.confirm.addEventListener("click",()=>{
+                if(selectedMode)finish({transferMode:selectedMode});
+            });
+        });
     }
 };

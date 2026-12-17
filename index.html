@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Project SHIZ - A.R.C.S.</title>
+    <title>PROJECT SHIZ - A.R.C.S. v5.0.0</title>
 
     <link rel="stylesheet" href="css/01-theme.css">
     <link rel="stylesheet" href="css/02-layout.css">
@@ -115,6 +115,12 @@
         <h2>DATABASE</h2>
         <button id="candidateListOpen" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 2 2 4-4 M11 6h10 M3 13l2 2 4-4 M11 13h10 M3 20l2 2 4-4 M11 20h10"/></svg><span>ENTRY CONTROL</span></button>
 
+        <button id="domArchiveOpen" type="button" hidden>TOURNAMENT ARCHIVE</button>
+        <div id="domArchiveFilter" hidden>
+            <span id="domArchiveFilterStatus" aria-live="polite"></span>
+            <button id="domArchiveClear" type="button">CLEAR FILTER</button>
+        </div>
+
         <div class="counter single-counter">
 
             <div>
@@ -128,7 +134,7 @@
             <div class="mode-buttons"><button id="justiceToggle" type="button">JUSTICE MODE</button><button id="queenToggle" type="button">QUEEN MODE</button><button id="dominionToggle" type="button">DOMINION MODE</button></div>
             <div id="modeCaption"></div>
             <div id="domProgressLabel" hidden><span>PROGRESSION</span><div id="domProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button><button type="button" data-mode="fast" aria-pressed="false">FAST FORWARD</button></div></div>
-            <button id="resetWeights" type="button" hidden>RESET WEIGHTS</button>
+            <div id="domReserve" hidden><span>RESERVE STACK</span><button id="domReserveMinus" type="button">−</button><strong id="domReserveCount">0 / 3</strong><button id="domReservePlus" type="button">＋</button></div><button id="resetWeights" type="button" hidden>RESET WEIGHTS</button>
         </div>
         <div class="register">
 
@@ -371,11 +377,49 @@
 </dialog>
 <dialog id="domAbortDialog" aria-labelledby="domAbortTitle">
 <h2 id="domAbortTitle">PAUSE PROTOCOL</h2><h3>この勝負、預かりますか？</h3><p>トーナメントの進行状況は破棄されます。登録作品は保持されます。</p><div class="dom-abort-actions"><button id="domAbortYes" type="button">YES — 勝負を預ける</button><button id="domAbortNo" type="button">NO — 勝負を続ける</button></div></dialog>
+<dialog id="domReserveDialog" aria-labelledby="domReserveTitle">
+  <h2 id="domReserveTitle">RESERVE CHALLENGE</h2>
+  <div class="reserve-duel">
+    <div class="reserve-target champion"><span>TOURNAMENT CHAMPION</span><strong id="domReserveChampion"></strong><b>50%</b></div>
+    <span class="reserve-versus">VS</span>
+    <div class="reserve-target wild"><span>CHALLENGER</span><strong id="domReserveWild">WILD CARD</strong><b>50%</b></div>
+  </div>
+  <p id="domReserveStatus" aria-live="polite"></p>
+  <p id="domReserveBalance"></p>
+  <div id="domReserveActions">
+    <div class="reserve-options">
+      <button id="domReserveOne" type="button">CHALLENGE ×1<span>1スタック消費 / 1作品</span></button>
+      <button id="domReserveTwo" type="button">CHALLENGE ×2<span>2スタック消費 / 2作品</span></button>
+    </div>
+    <button id="domReserveSkip" type="button">KEEP CHAMPION<span>挑戦せずスタックを温存</span></button>
+  </div>
+  <button id="domReserveProceed" type="button" hidden>VIEW RESULT</button>
+</dialog>
 <dialog id="domBracket" aria-labelledby="domBracketTitle">
 <div class="dom-bracket-head"><h2 id="domBracketTitle">TOURNAMENT CHART</h2><div class="dom-chart-progress"><span>PROGRESSION</span><div id="domChartProgress" class="dom-progress-switch" role="group" aria-label="Progression mode" data-value="manual"><button type="button" data-mode="manual" aria-pressed="true">MANUAL</button><button type="button" data-mode="auto" aria-pressed="false">AUTO</button><button type="button" data-mode="fast" aria-pressed="false">FAST FORWARD</button></div></div><button id="domChartAutoToggle" class="dom-auto-toggle" type="button" hidden>STOP</button><button id="domChartAbort" class="dom-abort" type="button" hidden>PAUSE</button><button id="domSaveChart" type="button">SAVE PNG</button><button id="domClose" type="button">CLOSE</button></div>
 <div id="domBracketStatus" aria-live="polite"></div>
 <div id="domBracketScroll"><div id="dominionRounds"><svg id="domLinks" aria-hidden="true"></svg></div></div>
 <button id="domNext" type="button" hidden>NEXT MATCH</button>
+</dialog>
+<dialog id="domArchiveDialog" aria-labelledby="domArchiveTitle">
+    <div class="dom-bracket-head">
+        <h2 id="domArchiveTitle">TOURNAMENT ARCHIVE</h2>
+        <button id="domArchiveSave" type="button">SAVE PNG</button>
+        <button id="domArchiveClose" type="button">CLOSE</button>
+    </div>
+    <div id="domArchiveStatus"></div>
+    <div id="domArchiveScroll"></div>
+    <div id="domArchiveTools">
+        <label for="domArchiveScope">DRAW SCOPE</label>
+        <select id="domArchiveScope">
+            <option value="all">ALL ENTRIES</option>
+            <option value="quarter">QUARTERFINALISTS</option>
+            <option value="semi">SEMIFINALISTS</option>
+            <option value="final">FINALISTS</option>
+        </select>
+        <button id="domArchiveApply" type="button">APPLY FILTER</button>
+        <span id="domArchiveHint" aria-live="polite"></span>
+    </div>
 </dialog>
 <script src="js/core/constants.js"></script>
 <script src="js/core/state.js"></script>
@@ -392,6 +436,7 @@
 <script src="js/modules/settings.js"></script>
 <script src="js/modules/probability.js"></script>
 <script src="js/modules/emblems.js"></script>
+<script src="js/modules/tournament-archive.js"></script>
 <script src="js/modules/queen.js"></script>
 <script src="js/modules/dominion.js"></script>
 <script src="js/modules/renderer.js"></script>
