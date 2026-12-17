@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>PROJECT SHIZ - A.R.C.S. v5.0.0</title>
+    <title>PROJECT SHIZ - A.R.C.S. v5.0.1</title>
 
     <link rel="stylesheet" href="css/01-theme.css">
     <link rel="stylesheet" href="css/02-layout.css">
@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/06-queen.css">
 <link rel="stylesheet" href="css/07-dominion.css">
 <link rel="stylesheet" href="css/08-emblems.css">
+<link rel="stylesheet" href="css/10-operator-hud.css">
 </head>
 
 <body>
@@ -242,6 +243,16 @@
 
         <h2>SYSTEM</h2>
 
+        <div id="operatorHud" aria-label="Operator profile">
+            <div class="operator-hud-viewport">
+                <img id="operatorHudImage" alt="オペレーター画像" hidden>
+                <div id="operatorHudEmpty" class="operator-hud-empty">NO IMAGE</div>
+            </div>
+            <div class="operator-hud-identity">
+                <span>OPERATOR</span>
+                <strong id="operatorHudName" title=""></strong>
+            </div>
+        </div>
         <div id="terminal"></div>
 
         <div class="panel-actions system-actions">
@@ -342,6 +353,23 @@
             type="text"
             placeholder="Operator Name">
 
+        <div class="operator-photo-settings">
+            <label for="operatorPhotoInput">OPERATOR IMAGE</label>
+            <div class="operator-photo-row">
+                <div class="operator-photo-preview">
+                    <img id="operatorPhotoPreview" alt="登録画像のプレビュー" hidden>
+                    <span id="operatorPhotoEmpty">NO IMAGE</span>
+                </div>
+                <div class="operator-photo-fields">
+                    <label for="operatorPhotoInput" class="operator-photo-select">SELECT IMAGE</label>
+                    <input id="operatorPhotoInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-label="JPGまたはPNG画像を選択">
+                    <button id="operatorPhotoRemove" type="button" disabled>REMOVE IMAGE</button>
+                    <span class="operator-photo-format">JPG / PNG · 最大20MB</span>
+                </div>
+            </div>
+            <p id="operatorPhotoStatus" role="status" aria-live="polite">画像はブラウザ内に保存されます。</p>
+        </div>
+
         <div class="settings-actions">
 
             <button id="saveOperatorButton">
@@ -433,6 +461,7 @@
 <script src="js/modules/audio.js"></script>
 <script src="js/modules/storage.js"></script>
 <script src="js/modules/ui.js"></script>
+<script src="js/modules/operator-portrait.js"></script>
 <script src="js/modules/settings.js"></script>
 <script src="js/modules/probability.js"></script>
 <script src="js/modules/emblems.js"></script>

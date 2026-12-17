@@ -1,0 +1,93 @@
+/* A.R.C.S. original operator identification panel. Mode-aware palette. */
+#operatorHud {
+    --portrait-line: rgba(var(--accent-rgb,123,232,255),.45);
+    flex: 0 0 auto;
+    height: clamp(140px, 30%, 252px);
+    min-height: 0;
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0,1fr) auto;
+    justify-items: center;
+    gap: 7px;
+    padding: 9px 10px 7px;
+    margin: 0 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--portrait-line);
+    border-radius: 5px;
+    background: linear-gradient(135deg,rgba(var(--accent-rgb,123,232,255),.055),rgba(2,10,17,.38));
+    box-shadow: inset 0 0 22px rgba(var(--accent-rgb,123,232,255),.04);
+}
+#operatorHud::before,#operatorHud::after {
+    content:""; position:absolute; width:18px; height:13px; pointer-events:none;
+}
+#operatorHud::before { left:4px; top:4px; border-left:2px solid var(--primary); border-top:2px solid var(--primary); }
+#operatorHud::after { right:4px; bottom:4px; border-right:2px solid var(--primary); border-bottom:2px solid var(--primary); }
+.operator-hud-viewport {
+    position: relative; display:grid; place-items:center; align-self:stretch;
+    width:min(100%,200px); min-height:0; overflow:hidden; grid-template: minmax(0,1fr) / minmax(0,1fr);
+    border:1px solid var(--portrait-line);
+    background: radial-gradient(ellipse at center,rgba(var(--accent-rgb,123,232,255),.07),rgba(3,9,15,.75));
+}
+.operator-hud-viewport::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(var(--accent-rgb,123,232,255),.035) 3px 4px);
+}
+#operatorHudImage {
+    position:absolute; inset:0; width:100%; height:100%; min-height:0; min-width:0;
+    display:block; object-fit:contain; object-position:center;
+}
+.operator-hud-empty {
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);
+    letter-spacing:2px;text-align:center;
+}
+.operator-hud-identity {
+    width:100%; min-width:0; text-align:center; display:grid;
+    grid-template-rows:auto auto; gap:2px;
+    border-top:1px solid rgba(var(--accent-rgb,123,232,255),.27); padding-top:5px;
+}
+.operator-hud-identity span {font-size:9px;letter-spacing:2.4px;color:var(--muted)}
+#operatorHudName {
+    min-width:0; display:block; color:var(--primary); font-weight:800;
+    font-size:clamp(13px,1.05vw,18px); line-height:1.25;
+    overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; letter-spacing:1px;
+}
+#systemPanel #terminal { flex:1 1 0; min-height:0; }
+.operator-photo-settings {margin-top:19px;padding-top:14px;border-top:1px solid var(--panel-border)}
+.operator-photo-settings>label {margin-bottom:8px}
+.operator-photo-row {display:flex;align-items:stretch;gap:12px}
+.operator-photo-preview {
+    position:relative;flex:0 0 102px;height:102px;display:grid;place-items:center;
+    border:1px solid var(--panel-border-strong);background:rgba(0,10,18,.7);
+    color:var(--muted);font-size:10px;letter-spacing:1px;overflow:hidden;
+}
+#operatorPhotoPreview {position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:contain;}
+.operator-photo-fields {flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+#operatorPhotoInput {position:absolute;width:1px;height:1px;clip-path:inset(50%);padding:0;border:0;overflow:hidden}
+.settings-box label.operator-photo-select,#operatorPhotoRemove {
+    margin:0;padding:8px;min-height:37px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--panel-border-strong);border-radius:5px;
+    background:rgba(var(--accent-rgb,123,232,255),.07);color:var(--primary);
+    font-weight:700;font-size:11px;letter-spacing:1px;text-align:center;cursor:pointer;
+}
+.settings-box label.operator-photo-select:hover,#operatorPhotoRemove:hover:not(:disabled){background:rgba(var(--accent-rgb,123,232,255),.19)}
+.operator-photo-fields:focus-within .operator-photo-select {outline:1px solid var(--primary);outline-offset:2px}
+#operatorPhotoRemove:disabled,#saveOperatorButton:disabled {opacity:.45;cursor:not-allowed}
+.operator-photo-format,#operatorPhotoStatus {font-size:11px;line-height:1.45;color:var(--muted)}
+#operatorPhotoStatus {margin-top:10px;min-height:2.9em;overflow-wrap:anywhere}
+#operatorPhotoStatus.photo-error {color:var(--danger)}
+.settings-panel {padding:12px}
+.settings-box {max-width:100%;max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-height:650px) and (min-width:1025px) {
+    #operatorHud {height:clamp(100px,27%,170px);padding:6px;gap:3px;margin-bottom:8px}
+}
+@media(max-width:1024px) {
+    #systemPanel {height:auto;min-height:400px;}
+    #operatorHud {height:190px;max-height:none;}
+    #systemPanel #terminal {flex:1 1 auto;min-height:160px;max-height:320px;}
+}
+@media(max-width:768px) {
+    #systemPanel {min-height:0;}
+    #operatorHud {height:176px;}
+    #operatorHudName {font-size:15px}
+    .settings-actions {margin-top:15px}
+}

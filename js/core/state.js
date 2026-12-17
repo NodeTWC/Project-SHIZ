@@ -22,7 +22,8 @@ const App = {
     isRunning: false,
 
     settings: {
-        operatorName: "忠犬しず"
+        operatorName: "忠犬しず",
+        operatorImage: null
     },
 
     config: {

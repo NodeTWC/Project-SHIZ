@@ -5,7 +5,7 @@
     PROJECT SHIZ
     A.R.C.S.
 
-    Version 3.4.2 Modular Edition
+    Version 5.0.1
 
     main.js
 
@@ -25,6 +25,7 @@ function init() {
         resetResultPanel();
         resetCreatorCard();
 
+        OperatorPortrait.bind();
         bindEvents();
         Queen.bind();
         Emblems.init();

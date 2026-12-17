@@ -1,8 +1,17 @@
-# PROJECT SHIZ — A.R.C.S. v5.0.0
+# PROJECT SHIZ — A.R.C.S. v5.0.1
 
 **Advanced Random Control System**
 
 映画・作品などの候補から、配信やイベントで楽しみながら選定するブラウザ用抽選システム。
+
+## v5.0.1 — OPERATOR HUD
+
+- SYSTEM欄の上部にオペレーター画像と名前を表示。ログは引き続きスクロール可能です。
+- 歯車のSETTINGS → OPERATOR IMAGE → SELECT IMAGEでJPG・PNG（20MB以下）を選択し、SAVEで登録します。
+- 画像は縦横比を保持し、長辺512ピクセル以下に縮小。PNGの透過にも対応します。
+- 画像と名前は従来のPROJECT SHIZ専用ブラウザストレージに保存。再読み込み、ブラウザの再起動、モード切り替え、CLEAR LOGでも保持されます。サイトデータを消去した場合は登録し直してください。
+- REMOVE IMAGE → SAVEで画像を削除。CLOSEで未保存の変更をキャンセルできます。
+- 初期オペレーター名は従来どおり「忠犬しず」。起動時の設定入力は不要です。
 
 ## v5.0.0 — メジャーアップデート
 
